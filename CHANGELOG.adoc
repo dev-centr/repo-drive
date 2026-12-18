@@ -1,5 +1,3 @@
 = Changelog
 
-== 0.1.0 (2026-08-08)
-
-* Initial RepoDrive scaffold: SDL schema engine, sparse GitHub tree/blob cache, virtual facets, FUSE3/WinFsp mount shims, CLI, shell helpers for opening issues-browser.
+The canonical changelog is published on the Dev-Centr docs hub at https://docs.devcentr.org/tools/repo-drive/changelog/ (source: `docs/modules/repo-drive/pages/changelog.adoc`).

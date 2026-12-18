@@ -38,4 +38,4 @@ See link:docs/modules/ROOT/pages/index.adoc[docs] for schema reference and platf
 
 == Changelog
 
-link:CHANGELOG.adoc[CHANGELOG.adoc]
+See the published changelog at https://docs.devcentr.org/tools/repo-drive/changelog/ (source: link:docs/modules/repo-drive/pages/changelog.adoc[changelog.adoc]).

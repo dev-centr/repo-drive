@@ -1,5 +1,6 @@
 .RepoDrive
 * xref:index.adoc[Overview]
+* xref:changelog.adoc[Changelog]
 * xref:installation.adoc[Installation]
 * xref:schema.adoc[Schema]
 * xref:usage.adoc[Usage]
