@@ -24,7 +24,7 @@ string configRoot(string overrideRoot = null) {
 }
 
 string schemaPath(string root = null) {
-	return buildPath(configRoot(root), "schema.sdl");
+	return buildPath(configRoot(root), "schema.kdl");
 }
 
 string cacheRoot(string root = null) {

@@ -21,7 +21,7 @@ Named so a stray file in Explorer is obviously RepoDrive — not a mystery datab
 Basename `meta` keeps the role abstract: dirty index, forge route, toolbox entry — not a second copy of file bodies.
 
 Double-click opens toolbox analytics (alternative to stuffing every verb into the folder right-click menu).
-Backends follow `profiles/forge-profiles.sdl` (`vcs`, `cli`, `commit_via`).
+Backends follow `profiles/forge-profiles.kdl` (`vcs`, `cli`, `commit_via`).
 
 ----
 repodrive toolbox analytics owner/name

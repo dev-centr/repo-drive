@@ -5,13 +5,13 @@ import std.path;
 import std.string;
 import std.array;
 import std.algorithm;
-import sdlang;
+import kdl;
 import repodrive.paths;
 import repodrive.schema;
 import repodrive.vtree : RepoCatalog;
 
 string catalogPath(string root = null) {
-	return buildPath(configRoot(root), "catalog.sdl");
+	return buildPath(configRoot(root), "catalog.kdl");
 }
 
 RepoCatalog loadCatalog(string root = null) {
@@ -19,15 +19,15 @@ RepoCatalog loadCatalog(string root = null) {
 	auto path = catalogPath(root);
 	if (!exists(path)) return c;
 	try {
-		Tag doc = parseSource(readText(path));
-		foreach (tag; doc.tags) {
-			if (tag.name != "repo") continue;
+		KdlDocument doc = parseKdl(readText(path));
+		foreach (node; doc.nodes) {
+			if (node.name != "repo") continue;
 			RepoRef r;
-			if (tag.values.length)
-				r.name = tag.values[0].get!string;
-			foreach (child; tag.tags) {
-				if (child.values.length == 0) continue;
-				auto v = child.values[0].get!string;
+			if (node.arguments.length)
+				r.name = node.arguments[0].asString;
+			foreach (child; node.children) {
+				if (child.arguments.length == 0) continue;
+				auto v = child.arguments[0].asString;
 				switch (child.name) {
 				case "host": r.host = v; break;
 				case "owner": r.owner = v; break;

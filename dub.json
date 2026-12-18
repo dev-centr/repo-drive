@@ -7,7 +7,7 @@
 	"homepage": "https://github.com/dev-centr/repo-drive",
 	"documentationURL": "https://docs.devcentr.org/repo-drive/",
 	"dependencies": {
-		"sdlang-d": "~>0.10.6",
+		"kdl": "~>0.2.0",
 		"forge-auth": { "path": "../forge-auth" }
 	},
 	"configurations": [
@@ -39,7 +39,7 @@
 	"sourcePaths": ["source"],
 	"importPaths": ["source"],
 	"copyFiles": [
-		"schema.example.sdl",
-		"profiles/forge-profiles.sdl"
+		"schema.example.kdl",
+		"profiles/forge-profiles.kdl"
 	]
 }

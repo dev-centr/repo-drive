@@ -130,7 +130,7 @@ void main(string[] args) {
 			writeln("Logged in to ", loginHost, " (token length ", tok.length, ")");
 		} catch (Exception e) {
 			stderr.writeln(e.msg);
-			stderr.writeln("Hint: set oauth_client_id in instances.sdl, or use --store-pat / FORGE_TOKEN.");
+			stderr.writeln("Hint: set oauth_client_id in instances.kdl, or use --store-pat / FORGE_TOKEN.");
 		}
 		return;
 	}

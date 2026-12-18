@@ -7,7 +7,7 @@ import std.algorithm;
 import std.array;
 import std.stdio;
 import std.conv;
-import sdlang;
+import kdl;
 import repodrive.paths;
 
 /// A repo identity resolved from a virtual path.
@@ -46,23 +46,23 @@ MountSchema loadSchema(string root = null) {
 	if (!exists(path))
 		return defaultSchema();
 	try {
-		Tag doc = parseSource(readText(path));
+		KdlDocument doc = parseKdl(readText(path));
 		MountSchema s = defaultSchema();
-		foreach (tag; doc.tags) {
-			if (tag.name != "schema") continue;
-			if (tag.values.length)
-				s.name = tag.values[0].get!string;
+		foreach (node; doc.nodes) {
+			if (node.name != "schema") continue;
+			if (node.arguments.length)
+				s.name = node.arguments[0].asString;
 			FacetConfig[] facets;
-			foreach (child; tag.tags) {
-				if (child.name == "path" && child.values.length)
-					s.pathPattern = child.values[0].get!string;
+			foreach (child; node.children) {
+				if (child.name == "path" && child.arguments.length)
+					s.pathPattern = child.arguments[0].asString;
 				else if (child.name == "facet") {
 					FacetConfig f;
-					if (child.values.length)
-						f.name = child.values[0].get!string;
-					foreach (gc; child.tags) {
-						if (gc.name == "enabled" && gc.values.length)
-							f.enabled = gc.values[0].get!bool;
+					if (child.arguments.length)
+						f.name = child.arguments[0].asString;
+					foreach (gc; child.children) {
+						if (gc.name == "enabled" && gc.arguments.length)
+							f.enabled = gc.arguments[0].asBool;
 					}
 					facets ~= f;
 				}
@@ -84,7 +84,7 @@ void saveSchema(MountSchema s, string root = null) {
 	outText ~= "    path \"" ~ escapeSdl(s.pathPattern) ~ "\"\n\n";
 	foreach (f; s.facets) {
 		outText ~= "    facet \"" ~ escapeSdl(f.name) ~ "\" {\n";
-		outText ~= "        enabled " ~ (f.enabled ? "true" : "false") ~ "\n";
+		outText ~= "        enabled " ~ (f.enabled ? "#true" : "#false") ~ "\n";
 		outText ~= "    }\n";
 	}
 	outText ~= "}\n";
@@ -95,9 +95,9 @@ void initSchemaFromExample(string root = null) {
 	ensureDirs(root);
 	auto dest = schemaPath(root);
 	if (exists(dest)) return;
-	auto example = buildPath(thisExeDir(), "schema.example.sdl");
+	auto example = buildPath(thisExeDir(), "schema.example.kdl");
 	if (!exists(example))
-		example = "schema.example.sdl";
+		example = "schema.example.kdl";
 	if (exists(example))
 		copy(example, dest);
 	else

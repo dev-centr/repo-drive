@@ -20,8 +20,8 @@
 !README.adoc
 !CHANGELOG.adoc
 !LICENSE
-!schema.example.sdl
-!help.sdl
+!schema.example.kdl
+!help.kdl
 !.gitignore
 !.github/
 !.github/**
