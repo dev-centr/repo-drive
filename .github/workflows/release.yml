@@ -49,8 +49,12 @@ jobs:
           dub build --compiler=ldc2 --config=cli --build=release
           dub build --compiler=ldc2 --config=vfsd --build=release
           if [[ "${RUNNER_OS}" == "Windows" ]]; then
-            cp repodrive.exe repodrive-vfsd.exe assets/icons/repodrive.ico "out/${{ matrix.triplet }}/"
+            dub build --compiler=ldc2 --config=gui --build=release
+            ./repodrive-gui.exe --self-test
+            cp repodrive.exe repodrive-vfsd.exe repodrive-gui.exe assets/icons/repodrive.ico "out/${{ matrix.triplet }}/"
           else
+            dub build --compiler=ldc2 --config=gui-headless --build=release
+            ./repodrive-gui-headless --self-test
             cp repodrive repodrive-vfsd "out/${{ matrix.triplet }}/"
             chmod +x "out/${{ matrix.triplet }}/repodrive" "out/${{ matrix.triplet }}/repodrive-vfsd"
           fi
@@ -69,6 +73,7 @@ jobs:
           git clone --depth 1 https://github.com/dlang-supplemental/kdl-d.git $kdlSrc
           dub build --root="$ibexSrc" --compiler=ldc2 --build=release
           dub build --root="$ibexSrc" -c osh-shim --compiler=ldc2 --build=release
+          $env:OSH_SHIM_STUB = Join-Path $ibexSrc 'osh-shim.exe'
           $ibexExe = Join-Path $ibexSrc 'ibex.exe'
           $stage = Join-Path $env:RUNNER_TEMP 'repodrive-stage'
           New-Item -ItemType Directory -Force -Path $stage, out\installers | Out-Null

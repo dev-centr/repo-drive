@@ -17,6 +17,36 @@ file "catalog.kdl" {
     role "user-config"
     description "Registered remote forge repositories"
 }
+file "gui-config.kdl" {
+    owner "repodrive"
+    format "kdl"
+    role "user-config"
+    description "Desktop GUI preferences (default expose backend, mount point, code root override, What's new state)"
+}
+file "recent.kdl" {
+    owner "repodrive"
+    format "kdl"
+    role "user-state"
+    description "Recently mounted repositories list (capped at 32 entries)"
+}
+file "active-daemons.kdl" {
+    owner "repodrive"
+    format "kdl"
+    role "runtime-cache"
+    description "Registry of currently running repodrive-vfsd instances with PID liveness pruning"
+}
+file "assets/changelog.kdl" {
+    owner "repodrive"
+    format "kdl"
+    role "bundled-asset"
+    description "Structured release highlights displayed in Settings -> What's new"
+}
+file "assets/loading/splash.kdl" {
+    owner "repodrive"
+    format "kdl"
+    role "bundled-asset"
+    description "Launch overlay metadata consumed by DevHome and sibling DevCentr apps"
+}
 file "installer.kdl" {
     owner "repodrive"
     format "kdl"

@@ -21,6 +21,7 @@ import repodrive.vfs_client;
 import repodrive.vfs_daemon;
 import repodrive.open_issues_browser;
 import repodrive.github_api;
+import repodrive.self_test;
 import tgc.gcobj;
 
 enum string embeddedHelpKdl = import("help.kdl");
@@ -131,6 +132,33 @@ int main(string[] args) {
 		stdout.flush();
 		srv.run();
 		return 0;
+	}
+
+	if (cmd == "gui") {
+		auto guiBin = "repodrive-gui";
+		version (Windows) guiBin ~= ".exe";
+		auto exeDir = dirName(thisExePath());
+		auto cand = buildPath(exeDir, guiBin);
+		auto target = exists(cand) ? cand : guiBin;
+		try {
+			spawnProcess([target], null, Config.suppressConsole | Config.detached);
+			return 0;
+		} catch (Exception e) {
+			stderr.writeln("Failed to launch ", target, ": ", e.msg);
+			return 1;
+		}
+	}
+
+	if (cmd == "self-test") {
+		auto rp = repoOpt.length ? repoOpt : (args.length > 2 ? args[2] : "");
+		auto items = runInstallationSelfTest(rootOpt, rp);
+		write(formatSelfTestReport(items));
+		bool hasFail = false;
+		foreach (ref it; items) {
+			if (it.severity == CheckSeverity.fail)
+				hasFail = true;
+		}
+		return hasFail ? 1 : 0;
 	}
 
 	if (cmd == "status") {

@@ -2,7 +2,13 @@
 
 Virtual filesystem daemon and drive mounter exposing local Git repository history (`latest/`, `head/`, `history/`, `branches/`, `tags/`, `worktrees/`, `.repodrive/`) and remote forge catalogs as virtual folders.
 
-== Features (v0.2.0)
+== Features (v0.3.0)
+
+* **Desktop GUI (`repodrive-gui`)** — native D / DUI / Dew / TGC app featuring:
+** **Active Repositories Grid** — compact Home cards with detected project SVG icon (or VCS-specific icon), repo name, and a live pulsing status LED.
+** **Developer Guide** (Card 1) — in-depth interactive tutorial covering mental model, Schema v2 directory tree, `repodrive-vfsd` lifecycle, mount backends, forge facets, and `IVersionProvider`.
+** **Self-Test** (`repodrive self-test` & GUI) — verifies binaries, FreeCLI shim/PATH, Git, ProjFS/WinFsp/FUSE3, `schema.kdl` & cache, live IPC loopback, and `gh` auth.
+** **Repositories**, **Virtual Tree Explorer**, **Schema & Facets Editor**, **Forge Catalog**, and DevCentr **Settings** (frame-synced themes, `Updates & Diagnostics`, and `What's new`).
 
 * **Schema v2 (KDL)** — local Git virtual tree that never runs `git checkout` or mutates your working tree:
 ** `latest/` — read-only view of the live working tree (including unstaged edits, excludes `.git`)
@@ -26,12 +32,16 @@ Virtual filesystem daemon and drive mounter exposing local Git repository histor
 dub test --compiler=ldc2 --config=unittest
 dub build --compiler=ldc2 --config=cli
 dub build --compiler=ldc2 --config=vfsd
+dub build --compiler=ldc2 --config=gui
+dub build --compiler=ldc2 --config=gui-headless
 dub build --compiler=ldc2 --config=mount
 ----
 
 == Quick start
 
 ----
+repodrive gui
+repodrive self-test
 repodrive schema init
 repodrive daemon --repo . --expose=none --watch-pid <pid>
 repodrive ls . history/by-index

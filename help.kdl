@@ -9,6 +9,8 @@ command "repodrive" {
         summary "Common commands to try first"
         inline #true
         content "repodrive <command> [options]"
+        example "Launch the desktop GUI" "repodrive gui"
+        example "Run the installation self-test" "repodrive self-test"
         example "Initialize the v2 mount schema" "repodrive schema init"
         example "Start the virtual FS daemon for the current repo" "repodrive daemon --repo . --expose=none"
         example "List virtual folders inside a local Git repo" "repodrive ls . history/by-index"
@@ -18,6 +20,14 @@ command "repodrive" {
     topic "commands" {
         summary "Subcommands"
         inline #true
+        topic "gui" {
+            summary "Launch the native RepoDrive desktop GUI (repodrive-gui)"
+            content "repodrive gui"
+        }
+        topic "self-test" {
+            summary "Verify binaries, PATH shim, Git, ProjFS/WinFsp/FUSE3, schema, and IPC loopback"
+            content "repodrive self-test [--repo <dir>]"
+        }
         topic "schema" {
             summary "Initialize, inspect, or update the v2 KDL mount schema"
             content "repodrive schema <init|show|set-path <pattern>>"

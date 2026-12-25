@@ -1,0 +1,54 @@
+release "0.3.0" {
+    summary "Introduces the native RepoDrive desktop GUI (D / DUI / Dew / TGC) with an in-depth Developer Guide, live Active Repositories grid with project/VCS icons and pulsing LEDs, installation Self-Test, Virtual Tree explorer, visual Schema editor, and DevCentr ecosystem theme sync."
+    full-notes-host "GitHub"
+    full-notes-url "https://github.com/dev-centr/repo-drive/releases/tag/v0.3.0"
+    item {
+        icon "book"
+        title "Interactive Developer Guide"
+        body "The first card on the Home page walks developers through RepoDrive's read-only mental model, Schema v2 virtual folders, PID-death auto-closing daemon IPC, exposure backends, forge facets, and editor integration with copyable CLI recipes."
+    }
+    item {
+        icon "activity"
+        title "Active repositories grid with pulsing LEDs"
+        body "Mounted and running repositories appear right on the Home page with their detected project SVG icon (or VCS-specific icon for Git, Jujutsu, Mercurial, Subversion, Fossil, and Pijul), repo name, and a live pulsing status LED."
+        setting-target "settings.mount"
+        action-label "Open this setting"
+    }
+    item {
+        icon "shield"
+        title "Installation Self-Test and diagnostics"
+        body "Verify companion binaries, FreeCLI PATH shims, Git CLI, Windows ProjFS / WinFsp / FUSE3 availability, schema.kdl validity, cache writability, and live IPC loopback round-trips in one click."
+        setting-target "settings.updates"
+        action-label "Open this setting"
+    }
+    item {
+        icon "folder"
+        title "Live Virtual Tree, Schema & Forge Catalog"
+        body "Browse latest/, head/, history/, branches/, tags/, worktrees/, and .repodrive/*.json without touching your working tree, toggle Schema v2 facets visually, and manage remote forge repos."
+        setting-target "settings.mount"
+        action-label "Open this setting"
+    }
+    item {
+        icon "palette"
+        title "Frame-synced themes and emerald accent"
+        body "RepoDrive stays synchronized with DevHome's Light/Dark mode and applies its emerald chrome outline accent across controls with full keyboard navigation."
+        setting-target "settings.appearance"
+        action-label "Open this setting"
+    }
+}
+
+release "0.2.0" {
+    summary "Added Schema v2 local Git virtualization, repodrive-vfsd PID-death auto-closing IPC daemon, dynamic Windows ProjFS backend, and generic IVersionProvider versioning port."
+    full-notes-host "GitHub"
+    full-notes-url "https://github.com/dev-centr/repo-drive/releases/tag/v0.2.0"
+    item {
+        icon "folder"
+        title "Local Git Schema v2 virtual tree"
+        body "Mount latest/, head/, history/by-index/, history/by-date/, history/by-sha/, branches/, tags/, worktrees/, and .repodrive/*.json without running git checkout."
+    }
+    item {
+        icon "server"
+        title "Auto-closing repodrive-vfsd daemon"
+        body "Serves virtual trees over OS-native IPC (Named Pipe on Windows, Unix Socket on POSIX) and exits cleanly after watched client PIDs terminate."
+    }
+}

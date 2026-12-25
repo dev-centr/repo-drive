@@ -15,7 +15,7 @@ import std.digest.sha : sha256Of, toHexString;
 import std.file : exists, mkdirRecurse, read, remove, write;
 import std.json;
 import std.path : absolutePath, buildNormalizedPath, buildPath, dirName;
-import std.process : Config, execute, environment;
+import std.process : Config, execute, environment, thisProcessID;
 import std.string : indexOf, replace, strip, stripLeft, toLower;
 import repodrive.local_git;
 import repodrive.schema : defaultSchema, loadSchema, MountSchema;
@@ -75,6 +75,7 @@ struct VfsDaemonOptions {
 	uint graceMs = 2000;
 	bool persistent = false;
 	string endpoint;
+	bool registerInRegistry = true;
 }
 
 final class VfsDaemonServer {
@@ -174,13 +175,20 @@ final class VfsDaemonServer {
 			return JSONValue(["id": JSONValue(0), "ok": JSONValue(false), "error": JSONValue("invalid json: " ~ e.msg)]).toString();
 		}
 		ulong id = 0;
-		if (auto p = "id" in req) id = cast(ulong) p.integer;
+		if (auto p = "id" in req) {
+			if (p.type == JSONType.uinteger) id = p.uinteger;
+			else if (p.type == JSONType.integer) id = cast(ulong) p.integer;
+		}
 		string cmd = ("cmd" in req) ? req["cmd"].str : "";
 		JSONValue params = ("params" in req) ? req["params"] : JSONValue(cast(string[string]) null);
 
-		auto resp = dispatch(cmd, params);
-		resp["id"] = JSONValue(id);
-		return resp.toString();
+		try {
+			auto resp = dispatch(cmd, params);
+			resp["id"] = JSONValue(id);
+			return resp.toString();
+		} catch (Throwable e) {
+			return JSONValue(["id": JSONValue(id), "ok": JSONValue(false), "error": JSONValue(e.msg)]).toString();
+		}
 	}
 
 	private JSONValue dispatch(string cmd, JSONValue p) @trusted {
@@ -387,11 +395,14 @@ final class VfsDaemonServer {
 		case "expose_mount": {
 			auto backend = ("backend" in p) ? p["backend"].str : "auto";
 			auto mnt = ("mountPoint" in p) ? p["mountPoint"].str : opts.mountPoint;
-			return exposeMount(backend, mnt);
+			auto res = exposeMount(backend, mnt);
+			updateRegistryEntries();
+			return res;
 		}
 
 		case "unexpose_mount":
 			unexposeMount();
+			updateRegistryEntries();
 			return JSONValue(["ok": JSONValue(true), "backend": JSONValue("none")]);
 
 		default:
@@ -442,12 +453,44 @@ final class VfsDaemonServer {
 		return JSONValue(["ok": JSONValue(false), "error": JSONValue(msg)]);
 	}
 
+	private void updateRegistryEntries() @trusted nothrow {
+		if (!opts.registerInRegistry) return;
+		try {
+			import repodrive.mount_registry : ActiveDaemonEntry, registerActiveDaemon;
+			const pid = thisProcessID();
+			const be = activeBackend.length && activeBackend != "none" ? activeBackend : "ipc-only";
+			foreach (m; mounts) {
+				registerActiveDaemon(ActiveDaemonEntry(
+					m.repoRoot,
+					m.name,
+					opts.endpoint,
+					pid,
+					be,
+					activeMountPoint,
+					""
+				));
+			}
+		} catch (Throwable) {}
+	}
+
+	private void removeRegistryEntries() @trusted nothrow {
+		if (!opts.registerInRegistry) return;
+		try {
+			import repodrive.mount_registry : unregisterActiveDaemon;
+			unregisterActiveDaemon(opts.endpoint, thisProcessID());
+		} catch (Throwable) {}
+	}
+
 	/// Start PID watchdog thread and serve IPC until stopped or all subscribers die.
 	void run() @trusted {
 		if (opts.expose != "none" && opts.mountPoint.length) {
 			exposeMount(opts.expose, opts.mountPoint);
 		}
-		scope (exit) unexposeMount();
+		updateRegistryEntries();
+		scope (exit) {
+			removeRegistryEntries();
+			unexposeMount();
+		}
 
 		// Watchdog thread: exits daemon cleanly when subscriber count hits 0 past graceMs.
 		auto watchdog = new Thread(() @trusted {
@@ -483,6 +526,38 @@ final class VfsDaemonServer {
 	}
 
 	version (Windows) {
+		private void spawnPipeWorker(HANDLE clientPipe) @trusted {
+			auto t = new Thread(() @trusted {
+				scope (exit) {
+					DisconnectNamedPipe(clientPipe);
+					CloseHandle(clientPipe);
+				}
+				try {
+					string pending;
+					ubyte[8192] buf;
+					while (!isStopping()) {
+						DWORD readBytes = 0;
+						auto ok = ReadFile(clientPipe, buf.ptr, cast(DWORD) buf.length, &readBytes, null);
+						if (!ok || readBytes == 0)
+							break;
+						pending ~= cast(string) buf[0 .. readBytes];
+						while (true) {
+							auto nl = pending.indexOf('\n');
+							if (nl < 0) break;
+							auto line = pending[0 .. nl].strip;
+							pending = pending[nl + 1 .. $];
+							if (!line.length) continue;
+							auto reply = handleRequestLine(line) ~ "\n";
+							DWORD written = 0;
+							WriteFile(clientPipe, reply.ptr, cast(DWORD) reply.length, &written, null);
+						}
+					}
+				} catch (Throwable) {}
+			});
+			t.isDaemon = true;
+			t.start();
+		}
+
 		private void serveNamedPipe() @trusted {
 			auto pipeW = opts.endpoint.toUTF16z;
 			while (!isStopping()) {
@@ -506,20 +581,20 @@ final class VfsDaemonServer {
 					CloseHandle(hPipe);
 					continue;
 				}
-				auto t = new Thread(() @trusted {
-					scope (exit) {
-						FlushFileBuffers(hPipe);
-						DisconnectNamedPipe(hPipe);
-						CloseHandle(hPipe);
-					}
+				spawnPipeWorker(hPipe);
+			}
+		}
+	} else {
+		private void spawnUnixWorker(int connFd) @trusted {
+			auto t = new Thread(() @trusted {
+				scope (exit) close(connFd);
+				try {
 					string pending;
-					ubyte[8192] buf;
+					char[8192] buf;
 					while (!isStopping()) {
-						DWORD readBytes = 0;
-						auto ok = ReadFile(hPipe, buf.ptr, cast(DWORD) buf.length, &readBytes, null);
-						if (!ok || readBytes == 0)
-							break;
-						pending ~= cast(string) buf[0 .. readBytes];
+						auto got = read(connFd, buf.ptr, buf.length);
+						if (got <= 0) break;
+						pending ~= cast(string) buf[0 .. got];
 						while (true) {
 							auto nl = pending.indexOf('\n');
 							if (nl < 0) break;
@@ -527,16 +602,15 @@ final class VfsDaemonServer {
 							pending = pending[nl + 1 .. $];
 							if (!line.length) continue;
 							auto reply = handleRequestLine(line) ~ "\n";
-							DWORD written = 0;
-							WriteFile(hPipe, reply.ptr, cast(DWORD) reply.length, &written, null);
+							write(connFd, reply.ptr, reply.length);
 						}
 					}
-				});
-				t.isDaemon = true;
-				t.start();
-			}
+				} catch (Throwable) {}
+			});
+			t.isDaemon = true;
+			t.start();
 		}
-	} else {
+
 		private void serveUnixSocket() @trusted {
 			static void tryRemoveFile(string p) @trusted nothrow {
 				try { if (exists(p)) remove(p); } catch (Exception) {}
@@ -561,27 +635,7 @@ final class VfsDaemonServer {
 					Thread.sleep(dur!"msecs"(50));
 					continue;
 				}
-				auto t = new Thread(() @trusted {
-					scope (exit) close(clientFd);
-					string pending;
-					char[8192] buf;
-					while (!isStopping()) {
-						auto got = read(clientFd, buf.ptr, buf.length);
-						if (got <= 0) break;
-						pending ~= cast(string) buf[0 .. got];
-						while (true) {
-							auto nl = pending.indexOf('\n');
-							if (nl < 0) break;
-							auto line = pending[0 .. nl].strip;
-							pending = pending[nl + 1 .. $];
-							if (!line.length) continue;
-							auto reply = handleRequestLine(line) ~ "\n";
-							write(clientFd, reply.ptr, reply.length);
-						}
-					}
-				});
-				t.isDaemon = true;
-				t.start();
+				spawnUnixWorker(clientFd);
 			}
 		}
 	}

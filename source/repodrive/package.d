@@ -13,3 +13,7 @@ public import repodrive.facets.pulls;
 public import repodrive.facets.discussions;
 public import repodrive.facets.meta;
 public import repodrive.facets.docs;
+public import repodrive.mount_registry;
+public import repodrive.repo_scanner;
+public import repodrive.self_test;
+public import repodrive.gui_config;

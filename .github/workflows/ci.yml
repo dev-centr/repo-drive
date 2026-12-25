@@ -21,19 +21,26 @@ jobs:
       - uses: dlang-community/setup-dlang@v2
         with:
           compiler: ldc-latest
-      - name: Run unit tests (local Git VFS + LocalSnapshotAdapter)
+      - name: Run unit tests (local Git VFS, registry, scanner, self-test)
         run: dub test --compiler=ldc2 --config=unittest
-      - name: Build CLI, vfsd, and library
+      - name: Build CLI, vfsd, library, and GUI
         shell: bash
         run: |
           set -euo pipefail
           dub build --compiler=ldc2 --config=library
           dub build --compiler=ldc2 --config=cli
           dub build --compiler=ldc2 --config=vfsd
+          dub build --compiler=ldc2 --config=gui-headless
           if [[ "${RUNNER_OS}" == "Windows" ]]; then
+            dub build --compiler=ldc2 --config=gui
             ./repodrive.exe --version
             ./repodrive-vfsd.exe --version
+            ./repodrive-gui.exe --version
+            ./repodrive-gui.exe --self-test
+            ./repodrive-gui-headless.exe --self-test
           else
             ./repodrive --version
             ./repodrive-vfsd --version
+            ./repodrive-gui-headless --version
+            ./repodrive-gui-headless --self-test
           fi

@@ -1,5 +1,14 @@
 = Changelog
 
+== 0.3.0 (2026-12-25)
+
+* Added **RepoDrive Desktop GUI (`repodrive-gui`)** built in D / DUI / Dew / TGC following the DevCentr Design System (`devcentr-ui`, `app-essentials`, frame-synced themes with emerald accent `#10B981`, `SettingsShell`, `Updates & Diagnostics`, and revisitable `What's new` changelog).
+* Added **Active Repositories Grid** on the Home page displaying smaller cards with each repo's detected SVG project icon (or VCS-specific icon for Git, Jujutsu, Mercurial, Subversion, Fossil, and Pijul), repository name, and a live pulsing status LED backed by `active-daemons.kdl`.
+* Added **Developer Guide** as the first card on the Home page — an in-depth interactive tutorial explaining RepoDrive's read-only mental model, Schema v2 virtual directory tree, `repodrive-vfsd` PID-death auto-close IPC, exposure backends, forge facets, and `IVersionProvider` editor integration with copyable CLI recipes.
+* Added **Installation Self-Test** (`repodrive self-test` CLI and GUI page) checking companion binaries, FreeCLI PATH shim, Git CLI, Windows ProjFS / WinFsp / FUSE3 availability, `schema.kdl` & cache writability, live IPC loopback round-trip, and forge authentication.
+* Added **Repositories Browser** powered by DevCentr hive scanning and `freecli/project-map` stack detection, **Live Virtual Tree Explorer** (with file preview, revision diff, safe restore, and checkpoint commit), **Visual Schema & Facets Editor**, and **Forge Catalog** manager.
+* Updated Ibex NSIS `installer.kdl` to bundle `repodrive-gui.exe` alongside `repodrive.exe` and `repodrive-vfsd.exe` with `app-kind "gui"`, Start Menu shortcut, and FreeCLI canonical shims.
+
 == 0.2.0 (2026-12-25)
 
 * Added **Schema v2** local Git virtual tree (`latest/`, `head/`, `history/{by-index,by-date,by-sha}/`, `branches/{local,remote}/`, `tags/`, `worktrees/`, `.repodrive/*.json`) that never mutates the working tree.

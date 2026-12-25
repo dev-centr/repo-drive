@@ -1,16 +1,27 @@
 {
 	"name": "repo-drive",
-	"description": "DevCentr RepoDrive — virtual filesystem daemon and drive mounter for local Git history/branches/worktrees and forge repos.",
+	"description": "DevCentr RepoDrive — native desktop GUI, virtual filesystem daemon, and drive mounter for local Git history/branches/worktrees and forge repos.",
 	"authors": ["Dev-Centr"],
 	"license": "MIT",
 	"copyright": "Copyright © 2026, Dev-Centr",
 	"homepage": "https://github.com/dev-centr/repo-drive",
 	"documentationURL": "https://docs.devcentr.org/repo-drive/",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"dependencies": {
 		"kdl": "~>0.2.0",
 		"prohelp": "~>0.8.0",
 		"tgc": "~>0.2.0",
+		"project-map": "~>0.1.4",
+		"dui": "~>0.7.0",
+		"dew": "~>0.1.25",
+		"devcentr-ui": {
+			"repository": "git+https://github.com/dev-centr/devcentr-ui.git",
+			"version": "02f1f1ab7693a7a4cb1bce2a48fe961b4c04061a"
+		},
+		"app-essentials": {
+			"repository": "git+https://github.com/dev-centr/app-essentials.git",
+			"version": "ea359818b357652d000018c0b19161c1534e892d"
+		},
 		"forge-auth": {
 			"repository": "git+https://github.com/dev-centr/forge-auth.git",
 			"version": "8640634bc5c911c31fe11f4a88c853045dc223ac"
@@ -18,7 +29,7 @@
 	},
 	"sourcePaths": ["source"],
 	"importPaths": ["source"],
-	"stringImportPaths": ["."],
+	"stringImportPaths": [".", "assets", "assets/icons"],
 	"copyFiles": [
 		"schema.example.kdl",
 		"profiles/forge-profiles.kdl"
@@ -46,6 +57,31 @@
 			"excludedSourceFiles": ["source/app_cli.d", "source/app_mount.d"],
 			"versions": ["Tgc_default"],
 			"sourceFiles-windows": ["assets/icons/repodrive.res"]
+		},
+		{
+			"name": "gui",
+			"targetType": "executable",
+			"targetName": "repodrive-gui",
+			"mainSourceFile": "gui/source/app_gui.d",
+			"sourcePaths": ["source", "gui/source"],
+			"importPaths": ["source", "gui/source"],
+			"excludedSourceFiles": ["source/app_cli.d", "source/app_mount.d", "source/app_vfsd.d"],
+			"versions": ["RepoDriveWindowed", "Tgc_default"],
+			"lflags-windows-ldc": ["/SUBSYSTEM:WINDOWS", "/ENTRY:wmainCRTStartup", "assets/icons/repodrive.res"],
+			"libs-windows": ["user32", "gdi32", "advapi32", "shell32", "ole32", "dwmapi", "ws2_32", "winhttp"],
+			"libs-linux": ["dl"]
+		},
+		{
+			"name": "gui-headless",
+			"targetType": "executable",
+			"targetName": "repodrive-gui-headless",
+			"mainSourceFile": "gui/source/app_gui.d",
+			"sourcePaths": ["source", "gui/source"],
+			"importPaths": ["source", "gui/source"],
+			"excludedSourceFiles": ["source/app_cli.d", "source/app_mount.d", "source/app_vfsd.d"],
+			"versions": ["DewHeadless", "Tgc_default"],
+			"libs-windows": ["ws2_32", "winhttp", "shell32", "user32", "advapi32"],
+			"libs-linux": ["dl"]
 		},
 		{
 			"name": "mount",

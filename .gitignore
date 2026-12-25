@@ -1,6 +1,8 @@
 *
 !source/
 !source/**
+!gui/
+!gui/**
 !native/
 !native/**
 !docs/

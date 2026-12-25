@@ -1,0 +1,6 @@
+splash {
+    name "RepoDrive"
+    subtitle "Opening virtual repository drive…"
+    accent "#10B981"
+    style "orbital"
+}
