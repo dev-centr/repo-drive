@@ -1,0 +1,71 @@
+command "repodrive" {
+    title "RepoDrive"
+    summary "Virtual filesystem daemon and drive mounter exposing Git history, branches, worktrees, and forge repos"
+    description "Mounts local Git repositories and remote forge catalogs as virtual folders (`latest/`, `head/`, `history/`, `branches/`, `tags/`, `worktrees/`, `.repodrive/`) over OS-native IPC (`repodrive-vfsd`) with subscriber PID-death auto-close and optional Windows ProjFS / WinFsp / FUSE3 projection."
+    homepage "https://github.com/dev-centr/repo-drive"
+    docs "https://docs.devcentr.org/repo-drive/"
+    issues "https://github.com/dev-centr/repo-drive/issues"
+    topic "examples" {
+        summary "Common commands to try first"
+        inline #true
+        content "repodrive <command> [options]"
+        example "Initialize the v2 mount schema" "repodrive schema init"
+        example "Start the virtual FS daemon for the current repo" "repodrive daemon --repo . --expose=none"
+        example "List virtual folders inside a local Git repo" "repodrive ls . history/by-index"
+        example "Mount a remote or local virtual tree" "repodrive mount G:\\RepoDrive"
+        example "Check installed ProjFS/WinFsp availability" "repodrive status --repo ."
+    }
+    topic "commands" {
+        summary "Subcommands"
+        inline #true
+        topic "schema" {
+            summary "Initialize, inspect, or update the v2 KDL mount schema"
+            content "repodrive schema <init|show|set-path <pattern>>"
+        }
+        topic "add-repo" {
+            depends-on "schema"
+            summary "Register a remote forge repository in the catalog"
+            content "repodrive add-repo <owner/name>"
+        }
+        topic "list-repos" {
+            depends-on "add-repo"
+            summary "List registered forge repositories"
+            content "repodrive list-repos"
+        }
+        topic "daemon" {
+            summary "Run the auto-closing virtual FS IPC daemon (repodrive-vfsd)"
+            content "repodrive daemon --repo <dir> [--expose=none|projfs|winfsp|fuse3|auto] [--mount <dir>] [--watch-pid <pid>] [--persistent]"
+            dominance "high" {
+                option "--repo" "Local Git repository path to expose"
+                option "--expose" "Optional OS mount backend (none, projfs, winfsp, fuse3, auto)"
+                option "--mount" "Mount directory or drive path when --expose is active"
+                option "--watch-pid" "Subscriber PID; daemon exits cleanly after all subscribers terminate"
+                option "--persistent" "Keep running even with zero active subscribers"
+            }
+        }
+        topic "ls" {
+            depends-on "schema"
+            summary "List entries in a virtual path (local Git repo or remote catalog)"
+            content "repodrive ls [repo-dir] <virtual-path>"
+        }
+        topic "status" {
+            depends-on "daemon"
+            summary "Show manifest and active daemon status for a repository"
+            content "repodrive status [--repo <dir>]"
+        }
+        topic "mount" {
+            depends-on "schema"
+            summary "Launch OS-level FUSE/WinFsp mount process"
+            content "repodrive mount [path]"
+        }
+        topic "open-issues" {
+            depends-on "add-repo"
+            summary "Open a forge repository in issues-browser"
+            content "repodrive open-issues <virtual-path|owner/name>"
+        }
+        topic "login" {
+            summary "Authenticate with a forge host via forge-auth"
+            content "repodrive login <host>"
+        }
+    }
+}

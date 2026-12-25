@@ -24,13 +24,28 @@ struct FacetConfig {
 
 struct MountSchema {
 	string name = "default";
+	int schemaVersion = 2;
 	string pathPattern = "{owner}/{repo}"; /// tokens: {host} {owner} {repo}
+	string localPathPattern = "{repo}";
+	int historyLimit = 200;
+	bool branchFlatten = false;
 	FacetConfig[] facets;
 }
 
 MountSchema defaultSchema() {
 	MountSchema s;
+	s.schemaVersion = 2;
+	s.localPathPattern = "{repo}";
+	s.historyLimit = 200;
+	s.branchFlatten = false;
 	s.facets = [
+		FacetConfig("latest"),
+		FacetConfig("head"),
+		FacetConfig("history"),
+		FacetConfig("branches"),
+		FacetConfig("tags"),
+		FacetConfig("worktrees"),
+		FacetConfig(".repodrive"),
 		FacetConfig("tree"),
 		FacetConfig("issues"),
 		FacetConfig("pull-requests"),
@@ -52,10 +67,21 @@ MountSchema loadSchema(string root = null) {
 			if (node.name != "schema") continue;
 			if (node.arguments.length)
 				s.name = node.arguments[0].asString;
+			foreach (prop; node.properties) {
+				if (prop.name == "version") {
+					try s.schemaVersion = to!int(prop.value.asString); catch (Exception) {}
+				}
+			}
 			FacetConfig[] facets;
 			foreach (child; node.children) {
 				if (child.name == "path" && child.arguments.length)
 					s.pathPattern = child.arguments[0].asString;
+				else if (child.name == "local-path" && child.arguments.length)
+					s.localPathPattern = child.arguments[0].asString;
+				else if (child.name == "history-limit" && child.arguments.length) {
+					try s.historyLimit = to!int(child.arguments[0].asInt); catch (Exception) {}
+				} else if (child.name == "branch-flatten" && child.arguments.length)
+					s.branchFlatten = child.arguments[0].asBool;
 				else if (child.name == "facet") {
 					FacetConfig f;
 					if (child.arguments.length)
@@ -79,11 +105,14 @@ MountSchema loadSchema(string root = null) {
 
 void saveSchema(MountSchema s, string root = null) {
 	ensureDirs(root);
-	string outText = "// RepoDrive mount schema\n";
-	outText ~= "schema \"" ~ escapeSdl(s.name) ~ "\" {\n";
-	outText ~= "    path \"" ~ escapeSdl(s.pathPattern) ~ "\"\n\n";
+	string outText = "// RepoDrive mount schema v2\n";
+	outText ~= "schema \"" ~ escapeKdl(s.name) ~ "\" version=\"" ~ to!string(s.schemaVersion) ~ "\" {\n";
+	outText ~= "    path \"" ~ escapeKdl(s.pathPattern) ~ "\"\n";
+	outText ~= "    local-path \"" ~ escapeKdl(s.localPathPattern) ~ "\"\n";
+	outText ~= "    history-limit " ~ to!string(s.historyLimit) ~ "\n";
+	outText ~= "    branch-flatten " ~ (s.branchFlatten ? "#true" : "#false") ~ "\n\n";
 	foreach (f; s.facets) {
-		outText ~= "    facet \"" ~ escapeSdl(f.name) ~ "\" {\n";
+		outText ~= "    facet \"" ~ escapeKdl(f.name) ~ "\" {\n";
 		outText ~= "        enabled " ~ (f.enabled ? "#true" : "#false") ~ "\n";
 		outText ~= "    }\n";
 	}
@@ -104,7 +133,7 @@ void initSchemaFromExample(string root = null) {
 		saveSchema(defaultSchema(), root);
 }
 
-/// Compile pattern segments, e.g. ["{owner}","{repo}"] 
+/// Compile pattern segments, e.g. ["{owner}","{repo}"]
 string[] patternSegments(string pattern) {
 	return pattern.strip("/").split("/").filter!(p => p.length > 0).array;
 }
@@ -122,11 +151,16 @@ string[] enabledFacetNames(const ref MountSchema s) {
 	return names;
 }
 
-/**
- * Build virtual path for a repo under the schema (no facet).
- * Collision policy for `{repo}`-only: use `{owner}__{repo}` when owner would be ambiguous —
- * callers pass disambiguate=true.
- */
+string[] enabledLocalFacetNames(const ref MountSchema s) {
+	static immutable string[] localSet = ["latest", "head", "history", "branches", "tags", "worktrees", ".repodrive"];
+	string[] names;
+	foreach (lf; localSet) {
+		if (facetEnabled(s, lf))
+			names ~= lf;
+	}
+	return names;
+}
+
 string repoVirtualPath(const ref MountSchema s, RepoRef r, bool disambiguate = false) {
 	auto segs = patternSegments(s.pathPattern);
 	string[] outSegs;
@@ -144,7 +178,6 @@ string repoVirtualPath(const ref MountSchema s, RepoRef r, bool disambiguate = f
 	return outSegs.join("/");
 }
 
-/// Parse a virtual path into RepoRef + remaining relative path (facet/...).
 bool parseVirtualPath(const ref MountSchema s, string vpath, out RepoRef repo, out string rest) {
 	auto parts = vpath.strip("/").split("/").filter!(p => p.length > 0).array;
 	auto segs = patternSegments(s.pathPattern);
@@ -153,7 +186,7 @@ bool parseVirtualPath(const ref MountSchema s, string vpath, out RepoRef repo, o
 	foreach (i, seg; segs) {
 		auto val = parts[i];
 		if (seg == "{host}") repo.host = val;
-		else if (seg == "{owner}") repo.owner = val.replace("_", "/"); // best-effort
+		else if (seg == "{owner}") repo.owner = val.replace("_", "/");
 		else if (seg == "{repo}") {
 			if (val.canFind("__") && !segs.canFind("{owner}")) {
 				auto u = val.indexOf("__");
@@ -169,7 +202,6 @@ bool parseVirtualPath(const ref MountSchema s, string vpath, out RepoRef repo, o
 	return repo.owner.length > 0 && repo.name.length > 0;
 }
 
-/// Remap path pattern after setup (refactor schema).
 void setPathPattern(ref MountSchema s, string pattern, string root = null) {
 	s.pathPattern = pattern;
 	saveSchema(s, root);
@@ -187,7 +219,7 @@ void setFacetEnabled(ref MountSchema s, string name, bool enabled, string root =
 	saveSchema(s, root);
 }
 
-private string escapeSdl(string s) {
+private string escapeKdl(string s) {
 	return s.replace(`\`, `\\`).replace(`"`, `\"`);
 }
 

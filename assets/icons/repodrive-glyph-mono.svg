@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="RepoDrive">
+  <title>RepoDrive</title>
+  <desc>DevCentr RepoDrive single-color silhouette for badges and UI chrome.</desc>
+  <path fill="currentColor" fill-rule="evenodd" d="M21 19H44.5C48.2 19 51.6 20.8 53.8 23.7L57.7 28.8C59.8 31.5 63 33 66.5 33H107A11 11 0 0 1 118 44V49A11 11 0 0 0 107 38H21A11 11 0 0 0 10 49V30A11 11 0 0 1 21 19ZM21 43H107A11 11 0 0 1 118 54V98A11 11 0 0 1 107 109H21A11 11 0 0 1 10 98V54A11 11 0 0 1 21 43ZM41.00 109.00V71.23A10.50 10.50 0 1 1 51.00 71.23V86.23H62.00A15.00 15.00 0 0 0 77.00 71.23A10.50 10.50 0 1 1 87.00 71.23A25.00 25.00 0 0 1 62.00 96.23H51.00V109.00ZM41.60 62.00A4.40 4.40 0 1 0 50.40 62.00A4.40 4.40 0 1 0 41.60 62.00ZM77.60 62.00A4.40 4.40 0 1 0 86.40 62.00A4.40 4.40 0 1 0 77.60 62.00Z"/>
+</svg>

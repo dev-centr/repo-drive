@@ -1,0 +1,41 @@
+installer {
+    name "RepoDrive"
+    version "0.2.0"
+    id "org.devcentr.RepoDrive"
+    publisher "DevCentr"
+    description "Virtual filesystem daemon and drive mounter for Git history, branches, worktrees, and forge repos"
+    plugin "nsis"
+    app-kind "cli"
+    exe "repodrive.exe"
+    path-mode "shim"
+    shim-scope "user"
+    updates {
+        channel "stable"
+        repo "dev-centr/repo-drive"
+        feed "https://github.com/dev-centr/repo-drive/releases/latest/download/latest.json"
+        winget-id "DevCentr.RepoDrive"
+    }
+    extras {
+        installDir "$LOCALAPPDATA\\Programs\\RepoDrive"
+        outFile "RepoDrive-0.2.0-windows-x64-setup.exe"
+        startMenuName "RepoDrive"
+        startMenuComment "Git history & forge virtual filesystem"
+        productCode "{6B3F12A4-9D08-4F6C-A157-8C2E41D0F9B2}"
+        requestExecutionLevel "user"
+        upgradeCode "{C8E14B22-7A91-45C3-9E02-5F718A4B3C11}"
+    }
+    files {
+        file "repodrive.exe"
+        file "repodrive-vfsd.exe"
+        file "repodrive.ico"
+        file "schema.example.kdl"
+        file "update-config.kdl"
+        file "LICENSE"
+        file "README.adoc"
+        file "VERSION"
+    }
+    shims {
+        shim "repodrive" target="repodrive.exe"
+        shim "repodrive-vfsd" target="repodrive-vfsd.exe"
+    }
+}

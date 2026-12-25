@@ -7,16 +7,43 @@ import std.conv;
 import std.file;
 import std.path;
 import std.process;
+import std.json;
+import prohelp.config : InterceptConfig;
+import prohelp.intercept : intercept;
 import forgeauth;
 import repodrive.paths;
 import repodrive.schema;
 import repodrive.cache;
+import repodrive.local_git;
 import repodrive.vtree;
 import repodrive.catalog;
+import repodrive.vfs_client;
+import repodrive.vfs_daemon;
 import repodrive.open_issues_browser;
 import repodrive.github_api;
+import tgc.gcobj;
 
-void main(string[] args) {
+enum string embeddedHelpKdl = import("help.kdl");
+enum string appVersion = strip(import("VERSION"));
+
+int main(string[] args) {
+	// Single-source FreeCLI progressive help (CO-n / CH-n / CD-n)
+	foreach (a; args[1 .. $]) {
+		if (a == "--version" || a == "-V") {
+			writeln(appVersion);
+			return 0;
+		}
+	}
+	if (args.length <= 1 || args[1] == "?" || args[1] == "help" || args[1] == "-h" || args[1] == "-help" || args[1] == "--help") {
+		auto cfg = InterceptConfig.fromContent(embeddedHelpKdl).withVersion(appVersion);
+		string[] fakeArgs = [args[0], args.length > 1 ? args[1] : "--help"];
+		if (args.length > 2) fakeArgs ~= args[2 .. $];
+		if (intercept(fakeArgs, cfg))
+			return 0;
+		writeln("RepoDrive ", appVersion);
+		return 0;
+	}
+
 	string rootOpt;
 	string mountPoint;
 	string setPath;
@@ -25,16 +52,25 @@ void main(string[] args) {
 	string openArg;
 	string loginHost;
 	string storePatHost;
+	string repoOpt;
+	string exposeOpt = "none";
+	string watchPidStr;
+	bool persistent;
 	bool facetEnable;
 	bool facetDisable;
 	bool schemaInit;
 	bool schemaShow;
-	bool help;
 	bool listCatalog;
 
+	auto cmd = args[1];
 	getopt(args,
+		std.getopt.config.passThrough,
 		"root", &rootOpt,
+		"repo", &repoOpt,
 		"mount", &mountPoint,
+		"expose", &exposeOpt,
+		"watch-pid", &watchPidStr,
+		"persistent", &persistent,
 		"schema-init", &schemaInit,
 		"schema-show", &schemaShow,
 		"set-path", &setPath,
@@ -46,50 +82,68 @@ void main(string[] args) {
 		"open-issues", &openArg,
 		"login", &loginHost,
 		"store-pat", &storePatHost,
-		"help|h", &help
 	);
-
-	// positional: repodrive <command>
-	string cmd;
-	if (args.length > 1)
-		cmd = args[1];
-
-	if (help || (args.length == 1 && !schemaInit && !schemaShow && !mountPoint.length
-			&& !setPath.length && !addRepo.length && !openArg.length && !loginHost.length
-			&& !listCatalog && facetName.length == 0)) {
-		printHelp();
-		return;
-	}
 
 	ensureDirs(rootOpt);
 	auto schema = loadSchema(rootOpt);
 
-	if (schemaInit || cmd == "schema" && args.length > 2 && args[2] == "init") {
+	if (schemaInit || (cmd == "schema" && args.length > 2 && args[2] == "init")) {
 		initSchemaFromExample(rootOpt);
 		writeln("Schema at ", schemaPath(rootOpt));
-		return;
+		return 0;
 	}
 	if (schemaShow || (cmd == "schema" && args.length > 2 && args[2] == "show")) {
 		schema = loadSchema(rootOpt);
-		writeln("name: ", schema.name);
+		writeln("name: ", schema.name, " (v", schema.schemaVersion, ")");
 		writeln("path: ", schema.pathPattern);
+		writeln("local-path: ", schema.localPathPattern);
+		writeln("history-limit: ", schema.historyLimit);
+		writeln("branch-flatten: ", schema.branchFlatten);
 		foreach (f; schema.facets)
 			writeln("facet ", f.name, " enabled=", f.enabled);
-		return;
+		return 0;
 	}
 	if (setPath.length || (cmd == "schema" && args.length > 3 && args[2] == "set-path")) {
 		if (setPath.length == 0) setPath = args[3];
 		schema.setPathPattern(setPath, rootOpt);
 		writeln("path pattern => ", setPath);
-		return;
+		return 0;
 	}
 	if (facetName.length) {
 		auto en = facetEnable || !facetDisable;
-		if (cmd == "schema" && args.length > 2 && args[2] == "facet-disable")
-			en = false;
 		schema.setFacetEnabled(facetName, en, rootOpt);
 		writeln("facet ", facetName, " => ", en);
-		return;
+		return 0;
+	}
+
+	if (cmd == "daemon") {
+		auto rp = repoOpt.length ? repoOpt : ".";
+		VfsDaemonOptions dopts;
+		dopts.repos = [rp];
+		dopts.mountPoint = mountPoint;
+		dopts.expose = exposeOpt;
+		dopts.persistent = persistent;
+		if (watchPidStr.length) {
+			try dopts.watchPids ~= to!uint(watchPidStr); catch (Exception) {}
+		}
+		auto srv = new VfsDaemonServer(dopts);
+		writeln("repodrive-vfsd listening on ", srv.opts.endpoint);
+		stdout.flush();
+		srv.run();
+		return 0;
+	}
+
+	if (cmd == "status") {
+		auto rp = repoOpt.length ? repoOpt : (args.length > 2 ? args[2] : ".");
+		auto lm = new LocalGitMount(rp, schema);
+		writeln(lm.metaJson("manifest.json"));
+		auto client = new VfsDaemonClient(lm.repoRoot);
+		if (client.ping()) {
+			writeln("daemon: running (", client.endpoint, ")");
+		} else {
+			writeln("daemon: stopped (", client.endpoint, ")");
+		}
+		return 0;
 	}
 
 	if (addRepo.length || (cmd == "add-repo" && args.length > 2)) {
@@ -97,18 +151,18 @@ void main(string[] args) {
 		RepoRef r;
 		if (!resolveRepoArg(addRepo, schema, r)) {
 			stderr.writeln("Invalid repo: ", addRepo);
-			return;
+			return 1;
 		}
 		auto cat = loadCatalog(rootOpt);
 		cat.add(r);
 		saveCatalog(cat, rootOpt);
 		writeln("Added ", r.host, "/", r.owner, "/", r.name);
-		return;
+		return 0;
 	}
 	if (listCatalog || cmd == "list-repos") {
 		foreach (r; loadCatalog(rootOpt).repos)
 			writeln(r.host, "/", r.owner, "/", r.name);
-		return;
+		return 0;
 	}
 
 	if (openArg.length || (cmd == "open-issues" && args.length > 2)) {
@@ -116,11 +170,11 @@ void main(string[] args) {
 		RepoRef r;
 		if (!resolveRepoArg(openArg, schema, r)) {
 			stderr.writeln("Could not resolve: ", openArg);
-			return;
+			return 1;
 		}
 		if (openInIssuesBrowser(r))
 			writeln("Opened ", r.owner, "/", r.name, " in issues-browser");
-		return;
+		return 0;
 	}
 
 	if (loginHost.length || (cmd == "login" && args.length > 2)) {
@@ -130,24 +184,14 @@ void main(string[] args) {
 			writeln("Logged in to ", loginHost, " (token length ", tok.length, ")");
 		} catch (Exception e) {
 			stderr.writeln(e.msg);
-			stderr.writeln("Hint: set oauth_client_id in instances.kdl, or use --store-pat / FORGE_TOKEN.");
+			return 1;
 		}
-		return;
+		return 0;
 	}
 	if (storePatHost.length && args.length > 2) {
-		// --store-pat host  (token from stdin or next arg)
-		string tok = args.length > 2 ? args[2] : "";
-		if (cmd == "store-pat" && args.length > 3) {
-			storePatHost = args[2];
-			tok = args[3];
-		}
-		if (tok.length == 0) {
-			stderr.writeln("Usage: repodrive --store-pat <host> <token>");
-			return;
-		}
-		storePat(storePatHost, tok);
+		storePat(storePatHost, args[2]);
 		writeln("Stored PAT for ", storePatHost);
-		return;
+		return 0;
 	}
 
 	if (mountPoint.length || cmd == "mount") {
@@ -156,26 +200,38 @@ void main(string[] args) {
 		auto mountBin = "repodrive-mount";
 		version (Windows) mountBin ~= ".exe";
 		try {
-			auto pid = spawnProcess([mountBin, mountPoint, "--root", repodrive.paths.configRoot(rootOpt)]);
+			auto pid = spawnProcess([mountBin, mountPoint, "--root", repodrive.paths.configRoot(rootOpt)],
+				stdin, stdout, stderr, null, Config.suppressConsole);
 			writeln("Mounting at ", mountPoint, " (pid ", pid.processID, ")");
-			writeln("Requires WinFsp / macFUSE / libfuse3.");
 		} catch (Exception e) {
 			stderr.writeln("Failed to spawn ", mountBin, ": ", e.msg);
-			stderr.writeln("Build with: dub build --config=mount");
-			// Fallback: run demo tree listing
-			demoList(rootOpt);
+			return 1;
 		}
-		return;
+		return 0;
 	}
 
-	if (cmd == "ls" && args.length > 2) {
+	if (cmd == "ls") {
+		if (args.length >= 4 && exists(args[2]) && findGitRoot(args[2]).length) {
+			auto lm = new LocalGitMount(args[2], schema);
+			foreach (n; lm.readdir(args[3]))
+				writeln(n.kind == LocalVNodeKind.dir ? "d " : "f ", n.name);
+			return 0;
+		}
+		auto vpath = args.length > 2 ? args[2] : "";
+		if (repoOpt.length) {
+			auto lm = new LocalGitMount(repoOpt, schema);
+			foreach (n; lm.readdir(vpath))
+				writeln(n.kind == LocalVNodeKind.dir ? "d " : "f ", n.name);
+			return 0;
+		}
 		auto tree = makeTree(rootOpt);
-		foreach (n; tree.readdir(args[2]))
+		foreach (n; tree.readdir(vpath))
 			writeln(n.kind == VNodeKind.dir ? "d " : "f ", n.name);
-		return;
+		return 0;
 	}
 
-	printHelp();
+	stderr.writeln("Unknown command: ", cmd, ". Run `repodrive --help`.");
+	return 2;
 }
 
 VirtualTree makeTree(string rootOpt) {
@@ -184,26 +240,4 @@ VirtualTree makeTree(string rootOpt) {
 	auto tree = VirtualTree(schema, cache);
 	tree.catalog = loadCatalog(rootOpt);
 	return tree;
-}
-
-void demoList(string rootOpt) {
-	auto tree = makeTree(rootOpt);
-	writeln("Virtual root listing (no FUSE):");
-	foreach (n; tree.readdir(""))
-		writeln("  ", n.name, "/");
-}
-
-void printHelp() {
-	writeln("DevCentr RepoDrive — read-only forge repo drive");
-	writeln("  repodrive schema-init|schema-show");
-	writeln("  repodrive --set-path \"{host}/{owner}/{repo}\"");
-	writeln("  repodrive --facet-enable tree|--facet-disable discussions");
-	writeln("  repodrive add-repo owner/name");
-	writeln("  repodrive list-repos");
-	writeln("  repodrive mount [path]");
-	writeln("  repodrive open-issues <virtual-path|owner/name>");
-	writeln("  repodrive login <host>");
-	writeln("  repodrive --store-pat <host> <token>");
-	writeln("  repodrive ls <virtual-path>");
-	writeln("  --root <dir>   config root (REPODRIVE_ROOT)");
 }

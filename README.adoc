@@ -1,41 +1,42 @@
 = DevCentr RepoDrive
 
-Read-only virtual filesystem that mounts forge repositories like a Drive: **repos are primary**; host and org are layout choices you control.
+Virtual filesystem daemon and drive mounter exposing local Git repository history (`latest/`, `head/`, `history/`, `branches/`, `tags/`, `worktrees/`, `.repodrive/`) and remote forge catalogs as virtual folders.
 
-== Features
+== Features (v0.2.0)
 
-* Customizable folder schema (SDL) — insert `\{host}`, flatten to `\{repo}`, hide facets
-* Sparse git tree index with on-demand blob cache (no full clone by default)
-* Virtual facets: `tree/`, `issues/`, `pull-requests/`, `discussions/`, `meta/`, `docs/`
-* Opens a repo in https://github.com/dev-centr/issues-browser[issues-browser] for archived metadata
-* Auth via https://github.com/dev-centr/forge-auth[forge-auth] (OAuth, PAT, CLI, self-hosted)
-
-Write support is planned for a later major version.
-
-== Prerequisites
-
-* Windows: https://winfsp.dev/[WinFsp]
-* macOS: https://osxfuse.github.io/[macFUSE]
-* Linux: `libfuse3`
+* **Schema v2 (KDL)** — local Git virtual tree that never runs `git checkout` or mutates your working tree:
+** `latest/` — read-only view of the live working tree (including unstaged edits, excludes `.git`)
+** `head/` — clean committed `HEAD` tree
+** `history/by-index/<NNNN>_<sha7>_<slug>/` — chronological first-parent snapshots
+** `history/by-date/<YYYY>/<MM>/<DD>/<HHMM>_<sha7>_<slug>/` — calendar time-travel browsing
+** `history/by-sha/<sha-or-ref>/` — O(1) lazy direct lookup for any valid commit/ref
+** `branches/local/<branch>/` & `branches/remote/<remote>/<branch>/` — branches as folders
+** `tags/<tag>/` — tags as folders
+** `worktrees/<slug>/` — linked Git worktrees (`git worktree list --porcelain`)
+** `.repodrive/` — `manifest.json`, `revisions.json`, `branches.json`, `tags.json`, `worktrees.json`
+* **Auto-closing VFS Daemon (`repodrive-vfsd`)** — OS-native IPC (Named Pipe on Windows, Unix domain socket on POSIX) with **subscriber PID-death auto-close** (`--watch-pid <pid>`, `--grace-ms`, `--persistent`).
+* **Runtime-dynamic Windows ProjFS** (`source/repodrive/projfs_win.d`) — loads `ProjectedFSLib.dll` via `LoadLibraryW` on demand with clean fallback when `Client-ProjFS` is not enabled; supports `--expose=none|projfs|winfsp|fuse3|auto`.
+* **Generic Versioning Port (`repodrive.versioning`)** — `IVersionProvider` with `GitVersionAdapter` (via `repodrive-vfsd`) and `LocalSnapshotAdapter` fallback for non-Git folders so editors stay decoupled from Git plumbing.
+* **Forge facets** — `tree/`, `issues/`, `pull-requests/`, `discussions/`, `meta/`, `docs/` via https://github.com/dev-centr/forge-auth[forge-auth].
+* **FreeCLI single-source help** — `help.kdl` rendered by `prohelp`.
 
 == Build
 
 ----
-dub build --config=cli
-dub build --config=mount
+dub test --compiler=ldc2 --config=unittest
+dub build --compiler=ldc2 --config=cli
+dub build --compiler=ldc2 --config=vfsd
+dub build --compiler=ldc2 --config=mount
 ----
 
 == Quick start
 
 ----
 repodrive schema init
+repodrive daemon --repo . --expose=none --watch-pid <pid>
+repodrive ls . history/by-index
+repodrive status --repo .
 repodrive mount G:\RepoDrive
-repodrive open-issues owner/repo
-repodrive login github.com
 ----
 
-See link:docs/modules/ROOT/pages/index.adoc[docs] for schema reference and platform install notes.
-
-== Changelog
-
-See the published changelog at https://docs.devcentr.org/tools/repo-drive/changelog/ (source: link:docs/modules/repo-drive/pages/changelog.adoc[changelog.adoc]).
+See link:docs/modules/repo-drive/pages/schema.adoc[schema docs] and link:docs/modules/repo-drive/pages/changelog.adoc[changelog].

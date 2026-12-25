@@ -1,30 +1,46 @@
-= Schema
+= Schema (v2)
 
-Mount layout is SDL under the config root (`REPODRIVE_ROOT` or platform default).
+Mount layout is KDL under the config root (`REPODRIVE_ROOT` or platform default).
+
+== Local Git virtual tree
+
+When mounting or serving a local Git repository via `repodrive-vfsd` or `repodrive ls <repo> <vpath>`, RepoDrive exposes the repository without mutating the working tree:
 
 ----
-schema "default" {
-    path "\{owner}/\{repo}"
+<repo>/
+├── latest/                              # Read-only live working tree (excludes .git)
+├── head/                                # Clean committed HEAD tree
+├── history/
+│   ├── by-index/0000-HEAD_<sha>_<slug>/ # First-parent chronological commits
+│   ├── by-date/YYYY/MM/DD/<HHMM>_<sha>/ # Calendar browsing
+│   └── by-sha/<rev-or-sha>/             # O(1) direct lookup by any valid rev
+├── branches/
+│   ├── local/<branch>/                  # Local branches (nested or '__'-flattened)
+│   └── remote/<remote>/<branch>/        # Remote-tracking branches
+├── tags/<tag>/                          # Git tags as folders
+├── worktrees/<slug>/                    # Linked Git worktrees
+└── .repodrive/                          # manifest, revisions, branches, tags, worktrees JSON
+----
 
-    facet "tree" { enabled true }
-    facet "issues" { enabled true }
-    facet "pull-requests" { enabled true }
-    facet "discussions" { enabled true }
-    facet "meta" { enabled true }
-    facet "docs" { enabled true }
+== Remote forge facets
+
+Remote repositories in `catalog.kdl` continue to expose `tree/`, `issues/`, `pull-requests/`, `discussions/`, `meta/`, and `docs/`.
+
+== KDL schema options
+
+----
+schema "default" version="2" {
+    path "\{owner}/\{repo}"
+    local-path "\{repo}"
+    history-limit 200
+    branch-flatten #false
+
+    facet "latest" { enabled #true }
+    facet "head" { enabled #true }
+    facet "history" { enabled #true }
+    facet "branches" { enabled #true }
+    facet "tags" { enabled #true }
+    facet "worktrees" { enabled #true }
+    facet ".repodrive" { enabled #true }
 }
 ----
-
-== Tokens
-
-* `\{host}` — forge host (`github.com`, self-hosted, …)
-* `\{owner}` — user or org (nested GitLab groups flattened with `_` in paths)
-* `\{repo}` — repository name
-
-Multi-forge users typically switch to `\{host}/\{owner}/\{repo}`:
-
-----
-repodrive --set-path "\{host}/\{owner}/\{repo}"
-----
-
-Refactor anytime; catalog entries are host/owner/name identities, not path strings.

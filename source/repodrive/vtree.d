@@ -7,6 +7,7 @@ import std.conv;
 import std.json;
 import repodrive.schema;
 import repodrive.cache;
+import repodrive.local_git;
 import repodrive.github_api;
 import repodrive.facets.tree;
 import repodrive.facets.issues;
@@ -39,10 +40,13 @@ struct RepoCatalog {
 	}
 }
 
+/// Unified virtual tree supporting both local Git repositories (`latest/`, `head/`,
+/// `history/`, `branches/`, `tags/`, `worktrees/`, `.repodrive/`) and remote forge catalogs.
 struct VirtualTree {
 	MountSchema schema;
 	SparseCache cache;
 	RepoCatalog catalog;
+	LocalGitMount[] localMounts;
 	string refName = "HEAD";
 
 	this(MountSchema s, SparseCache c) {
@@ -50,16 +54,47 @@ struct VirtualTree {
 		cache = c;
 	}
 
+	void addLocalMount(LocalGitMount m) {
+		if (m is null) return;
+		foreach (x; localMounts) {
+			if (x.name == m.name && x.repoRoot == m.repoRoot)
+				return;
+		}
+		localMounts ~= m;
+	}
+
+	private LocalGitMount findLocalMount(string topName) {
+		foreach (m; localMounts) {
+			if (m.name == topName)
+				return m;
+		}
+		return null;
+	}
+
 	/// List directory at virtual path ("" = root).
 	VNode[] readdir(string vpath) {
-		auto p = vpath.strip("/");
+		auto p = vpath.replace("\\", "/").strip("/");
+		// Single local repo shortcut when no remote catalog entries are registered
+		if (localMounts.length == 1 && catalog.repos.length == 0) {
+			auto m = localMounts[0];
+			auto nodes = m.readdir(p);
+			if (nodes !is null)
+				return toVNodes(nodes);
+		}
+
 		if (p.length == 0)
 			return listRoot();
+
+		auto slash = p.indexOf("/");
+		auto first = slash < 0 ? p : p[0 .. slash];
+		auto afterFirst = slash < 0 ? "" : p[slash + 1 .. $];
+		if (auto lm = findLocalMount(first)) {
+			return toVNodes(lm.readdir(afterFirst));
+		}
 
 		RepoRef repo;
 		string rest;
 		if (!parseVirtualPath(schema, p, repo, rest)) {
-			// Partial path matching schema prefix (e.g. owner only)
 			return listPartial(p);
 		}
 		if (rest.length == 0) {
@@ -68,9 +103,9 @@ struct VirtualTree {
 				nodes ~= VNode(f, VNodeKind.dir);
 			return nodes;
 		}
-		auto slash = rest.indexOf("/");
-		string facet = slash < 0 ? rest : rest[0 .. slash];
-		string sub = slash < 0 ? "" : rest[slash + 1 .. $];
+		auto rslash = rest.indexOf("/");
+		string facet = rslash < 0 ? rest : rest[0 .. rslash];
+		string sub = rslash < 0 ? "" : rest[rslash + 1 .. $];
 		switch (facet) {
 		case "tree":
 			return listTreeFacet(repo, sub, refName, cache);
@@ -92,14 +127,33 @@ struct VirtualTree {
 
 	/// Read file contents at virtual path.
 	ubyte[] readFile(string vpath) {
+		auto p = vpath.replace("\\", "/").strip("/");
+		if (localMounts.length == 1 && catalog.repos.length == 0) {
+			ubyte[] ldata;
+			if (localMounts[0].readFile(p, ldata))
+				return ldata;
+		}
+
+		auto slash = p.indexOf("/");
+		if (slash >= 0) {
+			auto first = p[0 .. slash];
+			auto afterFirst = p[slash + 1 .. $];
+			if (auto lm = findLocalMount(first)) {
+				ubyte[] ldata;
+				if (lm.readFile(afterFirst, ldata))
+					return ldata;
+				return null;
+			}
+		}
+
 		RepoRef repo;
 		string rest;
-		if (!parseVirtualPath(schema, vpath.strip("/"), repo, rest))
+		if (!parseVirtualPath(schema, p, repo, rest))
 			return null;
-		auto slash = rest.indexOf("/");
-		if (slash < 0) return null;
-		auto facet = rest[0 .. slash];
-		auto sub = rest[slash + 1 .. $];
+		auto rslash = rest.indexOf("/");
+		if (rslash < 0) return null;
+		auto facet = rest[0 .. rslash];
+		auto sub = rest[rslash + 1 .. $];
 		switch (facet) {
 		case "tree":
 			return readTreeFile(repo, sub, refName, cache);
@@ -120,8 +174,18 @@ struct VirtualTree {
 	}
 
 	bool isDir(string vpath) {
-		auto p = vpath.strip("/");
+		auto p = vpath.replace("\\", "/").strip("/");
 		if (p.length == 0) return true;
+		if (localMounts.length == 1 && catalog.repos.length == 0) {
+			return localMounts[0].isDirPath(p);
+		}
+		auto slash = p.indexOf("/");
+		auto first = slash < 0 ? p : p[0 .. slash];
+		auto afterFirst = slash < 0 ? "" : p[slash + 1 .. $];
+		if (auto lm = findLocalMount(first)) {
+			return lm.isDirPath(afterFirst);
+		}
+
 		RepoRef repo;
 		string rest;
 		if (!parseVirtualPath(schema, p, repo, rest)) {
@@ -129,24 +193,34 @@ struct VirtualTree {
 			return partial.length > 0 || isPrefixOfAnyRepo(p);
 		}
 		if (rest.length == 0) return true;
-		auto nodes = readdir(p);
-		// if path ends at a file name under a facet, readdir of parent would list it
 		auto parent = dirNameVirt(p);
 		auto base = baseNameVirt(p);
 		foreach (n; readdir(parent))
 			if (n.name == base) return n.kind == VNodeKind.dir;
-		return nodes.length > 0;
+		return readdir(p).length > 0;
 	}
 
 private:
+	static VNode[] toVNodes(LocalVNode[] list) {
+		VNode[] outList;
+		foreach (n; list)
+			outList ~= VNode(n.name, n.kind == LocalVNodeKind.dir ? VNodeKind.dir : VNodeKind.file, n.size);
+		return outList;
+	}
+
 	VNode[] listRoot() {
+		VNode[] nodes;
+		foreach (m; localMounts)
+			nodes ~= VNode(m.name, VNodeKind.dir);
 		auto segs = patternSegments(schema.pathPattern);
-		if (segs.length == 0) return null;
+		if (segs.length == 0 || catalog.repos.length == 0)
+			return nodes;
 		if (segs[0] == "{host}") {
 			string[] hosts;
 			foreach (r; catalog.repos)
 				if (!hosts.canFind(r.host)) hosts ~= r.host;
-			return hosts.map!(h => VNode(h, VNodeKind.dir)).array;
+			foreach (h; hosts) nodes ~= VNode(h, VNodeKind.dir);
+			return nodes;
 		}
 		if (segs[0] == "{owner}") {
 			string[] owners;
@@ -154,10 +228,9 @@ private:
 				auto o = r.owner.replace("/", "_");
 				if (!owners.canFind(o)) owners ~= o;
 			}
-			return owners.map!(o => VNode(o, VNodeKind.dir)).array;
+			foreach (o; owners) nodes ~= VNode(o, VNodeKind.dir);
+			return nodes;
 		}
-		// {repo} at root
-		VNode[] nodes;
 		foreach (r; catalog.repos)
 			nodes ~= VNode(repoVirtualPath(schema, r, true).split("/")[0], VNodeKind.dir);
 		return nodes;
@@ -167,7 +240,6 @@ private:
 		auto segs = patternSegments(schema.pathPattern);
 		auto parts = p.split("/");
 		if (parts.length >= segs.length) return null;
-		// next segment values from catalog
 		string[] next;
 		foreach (r; catalog.repos) {
 			auto full = repoVirtualPath(schema, r).strip("/").split("/");

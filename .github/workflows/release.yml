@@ -1,0 +1,158 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            triplet: windows-x64
+          - os: ubuntu-latest
+            triplet: linux-x64
+          - os: macos-15
+            triplet: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag_ver="${GITHUB_REF_NAME#v}"
+          file_ver="$(tr -d '[:space:]' < VERSION)"
+          if [[ "$tag_ver" != "$file_ver" ]]; then
+            echo "Tag ($tag_ver) != VERSION ($file_ver)" >&2
+            exit 1
+          fi
+          echo "REL_VER=$file_ver" >> "$GITHUB_ENV"
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+      - name: Run unit tests
+        run: dub test --compiler=ldc2 --config=unittest
+      - name: Build release binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "out/${{ matrix.triplet }}"
+          dub build --compiler=ldc2 --config=cli --build=release
+          dub build --compiler=ldc2 --config=vfsd --build=release
+          if [[ "${RUNNER_OS}" == "Windows" ]]; then
+            cp repodrive.exe repodrive-vfsd.exe assets/icons/repodrive.ico "out/${{ matrix.triplet }}/"
+          else
+            cp repodrive repodrive-vfsd "out/${{ matrix.triplet }}/"
+            chmod +x "out/${{ matrix.triplet }}/repodrive" "out/${{ matrix.triplet }}/repodrive-vfsd"
+          fi
+          cp LICENSE README.adoc schema.example.kdl VERSION "out/${{ matrix.triplet }}/"
+      - name: Package Windows Ibex NSIS installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = if ($env:REL_VER) { $env:REL_VER } else { (Get-Content VERSION -Raw).Trim() }
+          choco install nsis --no-progress -y
+          $ibexWs  = Join-Path $env:RUNNER_TEMP 'ibex-ws'
+          $ibexSrc = Join-Path $ibexWs 'dev-centr\ibex-install-builder'
+          $kdlSrc  = Join-Path $ibexWs 'dlang-supplemental\kdl-d'
+          git clone --depth 1 https://github.com/dev-centr/ibex-install-builder.git $ibexSrc
+          git clone --depth 1 https://github.com/dlang-supplemental/kdl-d.git $kdlSrc
+          dub build --root="$ibexSrc" --compiler=ldc2 --build=release
+          dub build --root="$ibexSrc" -c osh-shim --compiler=ldc2 --build=release
+          $ibexExe = Join-Path $ibexSrc 'ibex.exe'
+          $stage = Join-Path $env:RUNNER_TEMP 'repodrive-stage'
+          New-Item -ItemType Directory -Force -Path $stage, out\installers | Out-Null
+          Copy-Item out\windows-x64\* $stage\ -Force
+          $kdl = (Get-Content installer.kdl -Raw) `
+            -replace 'version "[^"]+"', "version `"$ver`"" `
+            -replace 'outFile "[^"]+"', "outFile `"RepoDrive-$ver-windows-x64-setup.exe`""
+          [System.IO.File]::WriteAllText((Join-Path $stage 'installer.kdl'), $kdl, [System.Text.UTF8Encoding]::new($false))
+          & $ibexExe emit-update-config $stage "--out=$(Join-Path $stage 'update-config.kdl')" "--version=$ver"
+          & $ibexExe build $stage --plugin=nsis
+          Copy-Item (Join-Path $stage "dist\RepoDrive-$ver-windows-x64-setup.exe") "out\installers\" -Force
+      - uses: actions/upload-artifact@v7
+        with:
+          name: repodrive-${{ matrix.triplet }}
+          path: out/${{ matrix.triplet }}/**
+          retention-days: 1
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: installer-${{ matrix.triplet }}
+          path: out/installers/*
+          retention-days: 1
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Pack archives, installers, update feed & SHA256SUMS
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          ver=$(cat VERSION | tr -d '[:space:]')
+          if [[ "${GITHUB_REF_NAME}" == v* ]]; then ver="${GITHUB_REF_NAME#v}"; fi
+          shopt -s nullglob
+          for setup in artifacts/installer-*/*-setup.exe; do
+            cp -v "$setup" release-files/
+          done
+          for d in artifacts/repodrive-*; do
+            trip=${d##*repodrive-}
+            (cd "$d" && zip -r "../../release-files/repodrive-${ver}-${trip}.zip" .)
+          done
+          (cd release-files && sha256sum * > SHA256SUMS)
+          git clone --depth 1 https://github.com/dev-centr/app-essentials.git "$RUNNER_TEMP/app-essentials"
+          node "$RUNNER_TEMP/app-essentials/scripts/emit-update-feed.mjs" \
+            --app repodrive --version "$ver" --repo dev-centr/repo-drive --tag "v$ver" \
+            --artifacts-dir release-files --out-dir release-files || true
+          ls -la release-files
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: RepoDrive ${{ github.ref_name }}
+          files: release-files/*
+          generate_release_notes: true
+
+  publish-winget:
+    name: Publish Winget Package
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check WINGET_TOKEN
+        id: gate
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -z "${WINGET_TOKEN:-}" ]; then
+            echo "::warning::WINGET_TOKEN secret missing — skipping winget update."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Submit to microsoft/winget-pkgs
+        if: steps.gate.outputs.ok == 'true'
+        continue-on-error: true
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: DevCentr.RepoDrive
+          installers-regex: 'RepoDrive-.*-windows-x64-setup\.exe$'
+          release-tag: ${{ github.ref_name }}
+          token: ${{ secrets.WINGET_TOKEN }}
+          fork-user: AMDphreak

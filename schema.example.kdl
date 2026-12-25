@@ -1,10 +1,22 @@
-// Default RepoDrive mount schema — repos are primary.
+// Default RepoDrive mount schema v2 — local Git history virtualizer + forge repos.
 // Tokens: {host} {owner} {repo}
-// Facets under each repo can be toggled.
 
-schema "default" {
+schema "default" version="2" {
     path "{owner}/{repo}"
+    local-path "{repo}"
+    history-limit 200
+    branch-flatten #false
 
+    // Local Git virtual facets (never mutate working tree)
+    facet "latest" { enabled #true }
+    facet "head" { enabled #true }
+    facet "history" { enabled #true }
+    facet "branches" { enabled #true }
+    facet "tags" { enabled #true }
+    facet "worktrees" { enabled #true }
+    facet ".repodrive" { enabled #true }
+
+    // Remote forge facets (active on forge catalog entries)
     facet "tree" { enabled #true }
     facet "issues" { enabled #true }
     facet "pull-requests" { enabled #true }
@@ -13,7 +25,7 @@ schema "default" {
     facet "docs" { enabled #true }
 }
 
-// Multi-forge example (uncomment / use `repodrive schema set-path`):
-// schema "with-host" {
+// Multi-forge example:
+// schema "with-host" version="2" {
 //     path "{host}/{owner}/{repo}"
 // }

@@ -1,0 +1,25 @@
+// File ownership registry for dev-centr/repo-drive
+file "help.kdl" {
+    owner "repodrive"
+    format "kdl"
+    role "cli-help"
+    description "Single source of truth for RepoDrive CLI help rendered by prohelp"
+}
+file "schema.kdl" {
+    owner "repodrive"
+    format "kdl"
+    role "user-config"
+    description "Virtual filesystem mount layout schema v2 (local Git facets + forge facets)"
+}
+file "catalog.kdl" {
+    owner "repodrive"
+    format "kdl"
+    role "user-config"
+    description "Registered remote forge repositories"
+}
+file "installer.kdl" {
+    owner "repodrive"
+    format "kdl"
+    role "installer"
+    description "Ibex NSIS installer definition and canonical FreeCLI shim configuration"
+}

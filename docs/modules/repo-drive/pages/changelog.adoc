@@ -1,9 +1,9 @@
 = Changelog
-:changelog-scope: component
-:toclevels: 3
 
-== 2026-08-08
+== 0.2.0 (2026-12-25)
 
-=== Initial RepoDrive scaffold (v0.1.0)
-
-* Initial RepoDrive scaffold: SDL schema engine, sparse GitHub tree/blob cache, virtual facets, FUSE3/WinFsp mount shims, CLI, shell helpers for opening issues-browser.
+* Added **Schema v2** local Git virtual tree (`latest/`, `head/`, `history/{by-index,by-date,by-sha}/`, `branches/{local,remote}/`, `tags/`, `worktrees/`, `.repodrive/*.json`) that never mutates the working tree.
+* Added **`repodrive-vfsd`**, a standalone virtual FS IPC daemon (Named Pipe on Windows, Unix socket on POSIX) with **subscriber PID-death auto-close** (`--watch-pid`, `--grace-ms`, `--persistent`).
+* Added runtime-dynamic **Windows ProjFS shim** (`native/projfs_shim.c`) loading `ProjectedFSLib.dll` on demand with clean fallback when `Client-ProjFS` is not enabled.
+* Added **generic versioning port & adapters** (`repodrive.versioning`: `IVersionProvider`, `GitVersionAdapter`, `LocalSnapshotAdapter`) so editors stay decoupled from Git plumbing.
+* Adopted FreeCLI `help.kdl` + `prohelp` single-source help, `tgc` thread-local GC, pinned `forge-auth` git dependency, `installer.kdl` (Ibex NSIS), brand icon family, CI unit tests, and automated release pipeline.

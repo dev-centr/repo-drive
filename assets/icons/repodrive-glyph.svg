@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="RepoDrive">
+  <title>RepoDrive</title>
+  <desc>DevCentr RepoDrive isolated mark — tabbed steel drive-folder with a bottom-mounted two-node Git branch fork.</desc>
+  <defs>
+    <linearGradient id="rd-tab" x1="10" y1="19" x2="118" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0F766E"/>
+      <stop offset="0.65" stop-color="#10B981"/>
+      <stop offset="1" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="rd-body" x1="10" y1="43" x2="118" y2="109" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E2E8F0"/>
+      <stop offset="0.6" stop-color="#CBD5E1"/>
+      <stop offset="1" stop-color="#94A3B8"/>
+    </linearGradient>
+    <linearGradient id="rd-fork" x1="76" y1="109" x2="42" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0F766E"/>
+      <stop offset="0.54" stop-color="#10B981"/>
+      <stop offset="1" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <path d="M21 19H44.5C48.2 19 51.6 20.8 53.8 23.7L57.7 28.8C59.8 31.5 63 33 66.5 33H107A11 11 0 0 1 118 44V60H10V30A11 11 0 0 1 21 19Z" fill="url(#rd-tab)"/>
+  <rect x="10" y="43" width="108" height="66" rx="11" fill="url(#rd-body)"/>
+  <path fill="url(#rd-fork)" fill-rule="evenodd" d="M41.00 109.00V71.23A10.50 10.50 0 1 1 51.00 71.23V86.23H62.00A15.00 15.00 0 0 0 77.00 71.23A10.50 10.50 0 1 1 87.00 71.23A25.00 25.00 0 0 1 62.00 96.23H51.00V109.00ZM41.60 62.00A4.40 4.40 0 1 0 50.40 62.00A4.40 4.40 0 1 0 41.60 62.00ZM77.60 62.00A4.40 4.40 0 1 0 86.40 62.00A4.40 4.40 0 1 0 77.60 62.00Z"/>
+</svg>
