@@ -288,7 +288,7 @@ private SelfTestItem checkIpcLoopback(string probeRepo) @trusted {
 	version (Windows)
 		string ep = `\\.\pipe\repodrive-selftest-` ~ tag;
 	else
-		string ep = buildPath(tempDir(), "repodrive-selftest-" ~ tag ~ ".sock");
+		string ep = "/tmp/repodrive-selftest-" ~ tag ~ ".sock";
 
 	try {
 		VfsDaemonOptions opts;

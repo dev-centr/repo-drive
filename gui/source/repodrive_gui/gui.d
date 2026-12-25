@@ -1049,9 +1049,9 @@ private Widget buildSchemaScreen(ref GuiState st) @trusted {
 				boundTextField(st.schemaLocalDraft, "{repo}").width(Length.percent(100))
 			).spacing(4).width(Length.percent(100)).alignItems(AlignItems.Stretch),
 			HStack(
-				Label("History commit limit", LabelStyle.headline).width(160),
+				Label("History commit limit", LabelStyle.headline).margin(0),
 				boundTextField(st.schemaLimitDraft, "200").width(120)
-			).spacing(8).width(Length.percent(100)).alignItems(AlignItems.Center),
+			).spacing(12).width(Length.percent(100)).alignItems(AlignItems.Center),
 			SwitchControl(st.schemaFlatten, "Flatten nested branch slashes (feat/ui -> feat__ui)"),
 		]),
 		Card([

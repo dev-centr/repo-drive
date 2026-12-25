@@ -150,7 +150,11 @@ final class VfsDaemonServer {
 				if (fd >= 0) {
 					sockaddr_un addr;
 					addr.sun_family = AF_UNIX;
-					strncpy(cast(char*) addr.sun_path.ptr, opts.endpoint.ptr, addr.sun_path.length - 1);
+					static if (__traits(hasMember, sockaddr_un, "sun_len"))
+						addr.sun_len = cast(ubyte) sockaddr_un.sizeof;
+					const len = opts.endpoint.length < addr.sun_path.length - 1 ? opts.endpoint.length : addr.sun_path.length - 1;
+					addr.sun_path[0 .. len] = cast(typeof(addr.sun_path[0])[]) opts.endpoint[0 .. len];
+					addr.sun_path[len] = 0;
 					connect(fd, cast(sockaddr*) &addr, addr.sizeof);
 					close(fd);
 				}
@@ -625,7 +629,11 @@ final class VfsDaemonServer {
 			}
 			sockaddr_un addr;
 			addr.sun_family = AF_UNIX;
-			strncpy(cast(char*) addr.sun_path.ptr, sockPath.ptr, addr.sun_path.length - 1);
+			static if (__traits(hasMember, sockaddr_un, "sun_len"))
+				addr.sun_len = cast(ubyte) sockaddr_un.sizeof;
+			const len = sockPath.length < addr.sun_path.length - 1 ? sockPath.length : addr.sun_path.length - 1;
+			addr.sun_path[0 .. len] = cast(typeof(addr.sun_path[0])[]) sockPath[0 .. len];
+			addr.sun_path[len] = 0;
 			if (bind(fd, cast(sockaddr*) &addr, addr.sizeof) != 0)
 				return;
 			listen(fd, 16);
