@@ -149,7 +149,7 @@ final class VfsDaemonServer {
 				if (fd >= 0) {
 					sockaddr_un addr;
 					addr.sun_family = AF_UNIX;
-					strncpy(addr.sun_path.ptr, opts.endpoint.ptr, addr.sun_path.length - 1);
+					strncpy(cast(char*) addr.sun_path.ptr, opts.endpoint.ptr, addr.sun_path.length - 1);
 					connect(fd, cast(sockaddr*) &addr, addr.sizeof);
 					close(fd);
 				}
@@ -538,17 +538,20 @@ final class VfsDaemonServer {
 		}
 	} else {
 		private void serveUnixSocket() @trusted {
+			static void tryRemoveFile(string p) @trusted nothrow {
+				try { if (exists(p)) remove(p); } catch (Exception) {}
+			}
 			auto sockPath = opts.endpoint;
-			try { if (exists(sockPath)) remove(sockPath); } catch (Exception) {}
+			tryRemoveFile(sockPath);
 			auto fd = socket(AF_UNIX, SOCK_STREAM, 0);
 			if (fd < 0) return;
 			scope (exit) {
 				close(fd);
-				try { if (exists(sockPath)) remove(sockPath); } catch (Exception) {}
+				tryRemoveFile(sockPath);
 			}
 			sockaddr_un addr;
 			addr.sun_family = AF_UNIX;
-			strncpy(addr.sun_path.ptr, sockPath.ptr, addr.sun_path.length - 1);
+			strncpy(cast(char*) addr.sun_path.ptr, sockPath.ptr, addr.sun_path.length - 1);
 			if (bind(fd, cast(sockaddr*) &addr, addr.sizeof) != 0)
 				return;
 			listen(fd, 16);

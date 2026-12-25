@@ -153,7 +153,7 @@ final class VfsDaemonClient {
 			scope (exit) close(fd);
 			sockaddr_un addr;
 			addr.sun_family = AF_UNIX;
-			strncpy(addr.sun_path.ptr, endpoint.ptr, addr.sun_path.length - 1);
+			strncpy(cast(char*) addr.sun_path.ptr, endpoint.ptr, addr.sun_path.length - 1);
 			if (connect(fd, cast(sockaddr*) &addr, addr.sizeof) != 0)
 				return "";
 			if (write(fd, payload.ptr, payload.length) < 0)
