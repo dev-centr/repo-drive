@@ -24,6 +24,8 @@ import dui.render_settings : RenderingSettingsCard;
 import dui.settings_shell : handleSettingsHotkeys, SettingsCategorySpec, SettingsChromeActions,
 	SettingsShell, SettingsShellState;
 import dui.updates_diagnostics;
+import dui.whats_new : toWhatsNewReleases, WhatsNewActions, WhatsNewCards;
+import dui.window.whats_new_window : showWhatsNewWindow;
 
 import repodrive.catalog : loadCatalog, saveCatalog;
 import repodrive.gui_config : GuiConfig, loadGuiConfig, parseChangelogKdl, saveGuiConfig, WhatsNewRelease;
@@ -119,6 +121,8 @@ struct GuiState {
 
 	string noticeText = "Ready";
 	bool isDark = true;
+	bool pendingWhatsNew;
+	void* hostHwnd;
 	RenderPolicy renderPolicy;
 	SettingsShellState settingsShell;
 	AppEssentials essentials;
@@ -1244,49 +1248,37 @@ private Widget buildSettingsUpdatesTab(ref GuiState st) @trusted {
 	return UpdatesDiagnosticsSection(m, act, st.updAutoCheck, st.updVerboseLogs, &st.deepLink);
 }
 
+private void presentRepoDriveWhatsNewWindow(ref GuiState st) @trusted {
+	st.pendingWhatsNew = false;
+	if (!st.releases.length)
+		st.releases = parseChangelogKdl(embeddedChangelogKdl);
+	auto sp = &st;
+	WhatsNewActions acts;
+	acts.onOpenUrl = (string url) @safe {
+		try { browse(url); } catch (Exception) {}
+	};
+	acts.onOpenSetting = (string target) @safe { jumpToSetting(*sp, target); };
+	showWhatsNewWindow(st.hostHwnd, appName, repoDriveVersion, toWhatsNewReleases(st.releases), acts, st.isDark);
+}
+
 private Widget buildSettingsWhatsNewTab(ref GuiState st) @trusted {
 	if (!st.releases.length)
 		st.releases = parseChangelogKdl(embeddedChangelogKdl);
-	auto rel = st.releases.length
-		? st.releases[0]
-		: WhatsNewRelease(repoDriveVersion, "RepoDrive desktop GUI release.", "GitHub", releasesUrl);
 	auto sp = &st;
-
+	WhatsNewActions acts;
+	acts.onOpenUrl = (string url) @safe {
+		try { browse(url); } catch (Exception) {}
+	};
+	acts.onOpenSetting = (string target) @safe { jumpToSetting(*sp, target); };
 	Widget[] kids = [
 		Card([
-			Label(appName ~ " " ~ rel.versionText, LabelStyle.caption),
-			Label("What's new in " ~ rel.versionText, LabelStyle.title2),
-			Label(rel.summary, LabelStyle.body).wrap(true).width(Length.percent(100)),
 			SwitchControl(st.showWhatsNewOnUpdate, "Show What's new after updates")
-		])
+		]),
+		StyledButton("Open What's new window", ButtonVariant.bordered, () @trusted {
+			presentRepoDriveWhatsNewWindow(*sp);
+		}),
+		WhatsNewCards(appName, toWhatsNewReleases(st.releases), acts),
 	];
-
-	foreach (ref it; rel.items) {
-		Widget[] itemKids = [
-			HStack(
-				Badge(it.icon, BadgeVariant.accent),
-				Label(it.title, LabelStyle.headline).wrap(true).flexGrow(1)
-			).spacing(8).width(Length.percent(100)).alignItems(AlignItems.Center),
-			Label(it.body, LabelStyle.secondary).wrap(true).width(Length.percent(100)),
-		];
-		if (it.settingTarget.length) {
-			itemKids ~= StyledButton(
-				it.actionLabel.length ? it.actionLabel : "Open this setting",
-				ButtonVariant.bordered,
-				makeJumpSettingClick(sp, it.settingTarget)
-			);
-		}
-		kids ~= Card(itemKids);
-	}
-
-	if (rel.fullNotesUrl.length) {
-		kids ~= StyledButton(
-			"Read the full release notes on " ~ (rel.fullNotesHost.length ? rel.fullNotesHost : "GitHub"),
-			ButtonVariant.plain,
-			makeOpenExternalClick(rel.fullNotesUrl)
-		);
-	}
-
 	return VStack(kids).spacing(12).width(Length.percent(100)).alignItems(AlignItems.Stretch);
 }
 
@@ -1580,8 +1572,7 @@ int launchGui() @trusted {
 				st.guiCfg.lastSeenChangelogVersion = repoDriveVersion;
 				saveGuiConfig(st.guiCfg);
 			} else if (st.guiCfg.showWhatsNewAfterUpdate && st.guiCfg.lastSeenChangelogVersion != repoDriveVersion) {
-				st.screen = Screen.settings;
-				st.settingsTab = SettingsTab.whatsNew;
+				st.pendingWhatsNew = true;
 				st.guiCfg.lastSeenChangelogVersion = repoDriveVersion;
 				saveGuiConfig(st.guiCfg);
 			}
@@ -1668,6 +1659,9 @@ int launchGui() @trusted {
 			if (!host.create(appName, 1280, 820))
 				return 1;
 			host.show();
+			st.hostHwnd = cast(void*) host.hwnd;
+			if (st.pendingWhatsNew)
+				presentRepoDriveWhatsNewWindow(st);
 			import core.runtime : Runtime;
 			signalAppReadyFromArgs(Runtime.args);
 			return host.run();

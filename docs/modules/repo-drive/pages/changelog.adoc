@@ -1,5 +1,12 @@
 = Changelog
 
+== 2026-12-26
+
+=== Launch What's new in its own window
+
+* After an update, RepoDrive opens What's new in the shared edgeless close-only window instead of Settings → What's new. Settings still keeps What's new for later visits.
+* Depends on `dui` `~>0.7.3`.
+
 == 2026-12-25
 
 === Hive root env is CODE_ROOT only
