@@ -52,14 +52,12 @@ struct DiscoveredRepo {
 	string lastMountedAt;
 }
 
-/// Default code root: `CODE_ROOT` -> `code` -> `~/code`.
+/// Default code root: `CODE_ROOT` -> `~/code`.
 string defaultCodeRoot(string overrideRoot = null) @trusted {
 	if (overrideRoot.length)
 		return overrideRoot;
 	auto env = environment.get("CODE_ROOT", "");
 	if (env.length) return env;
-	auto envLower = environment.get("code", "");
-	if (envLower.length) return envLower;
 	auto home = environment.get("USERPROFILE", environment.get("HOME", ""));
 	if (home.length)
 		return buildPath(home, "code");

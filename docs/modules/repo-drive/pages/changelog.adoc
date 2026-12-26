@@ -1,5 +1,12 @@
 = Changelog
 
+== 2026-12-25
+
+=== Hive root env is CODE_ROOT only
+
+* `defaultCodeRoot` reads `CODE_ROOT` only.
+
+
 == 0.3.0 (2026-12-25)
 
 * Added **RepoDrive Desktop GUI (`repodrive-gui`)** built in D / DUI / Dew / TGC following the DevCentr Design System (`devcentr-ui`, `app-essentials`, frame-synced themes with emerald accent `#10B981`, `SettingsShell`, `Updates & Diagnostics`, and revisitable `What's new` changelog).
