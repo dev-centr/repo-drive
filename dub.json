@@ -12,11 +12,11 @@
 		"prohelp": "~>0.8.0",
 		"tgc": "~>0.2.0",
 		"project-map": "~>0.1.4",
-		"dui": "~>0.7.3",
-		"dew": "~>0.1.25",
+		"dui": "~>0.8.0",
+		"dew": "~>0.1.27",
 		"devcentr-ui": {
 			"repository": "git+https://github.com/dev-centr/devcentr-ui.git",
-			"version": "02f1f1ab7693a7a4cb1bce2a48fe961b4c04061a"
+			"version": "e20ac5ce203f382254366254b9b18f33afeefc06"
 		},
 		"app-essentials": {
 			"repository": "git+https://github.com/dev-centr/app-essentials.git",

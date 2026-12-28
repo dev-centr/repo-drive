@@ -421,6 +421,8 @@ final class GdiBackend : RenderBackend {
 				break;
 			case DrawOp.ImageBlit:
 				break;
+			case DrawOp.GlassRegion:
+				break;
 			}
 		}
 		while (clipDepth > 1) popClip();
@@ -703,7 +705,7 @@ final class Win32HostWindow {
 		scale = dpiFor(hwnd) / 96.0f;
 		gMeasureScale = effectiveScale();
 		backend.overlayScale = effectiveScale();
-		backend.overlays = () @trusted { return scrollThumbs(app.dew.ui.store); };
+		backend.overlays = null; // DUI ScrollbarController paints single native scrollbar
 		app.dew.backend = backend;
 		syncSize();
 		syncThemeChrome();
@@ -1036,8 +1038,7 @@ final class Win32HostWindow {
 			ScreenToClient(hwnd, &pt);
 			const eff = effectiveScale();
 			layoutForInput();
-			if (repodrive_gui.ui_kit.wheelScroll(app.dew.ui.store, pt.x / eff, pt.y / eff, -delta / 120.0f * 48f)) {
-				app.requestRebuild();
+			if (app.wheel(wheelEvent(pt.x / eff, pt.y / eff, 0, delta / 120.0f))) {
 				invalidate();
 			}
 			return 0;
