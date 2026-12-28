@@ -1,6 +1,6 @@
 installer {
     name "RepoDrive"
-    version "0.3.0"
+    version "0.3.1"
     id "org.devcentr.RepoDrive"
     publisher "DevCentr"
     description "Desktop GUI, virtual filesystem daemon, and drive mounter for Git history, branches, worktrees, and forge repos"
@@ -17,7 +17,7 @@ installer {
     }
     extras {
         installDir "$LOCALAPPDATA\\Programs\\RepoDrive"
-        outFile "RepoDrive-0.3.0-windows-x64-setup.exe"
+        outFile "RepoDrive-0.3.1-windows-x64-setup.exe"
         startMenuName "RepoDrive"
         startMenuComment "Git history & forge virtual filesystem"
         iconFile "repodrive.ico"
