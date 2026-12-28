@@ -124,7 +124,7 @@ jobs:
           git clone --depth 1 https://github.com/dev-centr/app-essentials.git "$RUNNER_TEMP/app-essentials"
           node "$RUNNER_TEMP/app-essentials/scripts/emit-update-feed.mjs" \
             --app repodrive --version "$ver" --repo dev-centr/repo-drive --tag "v$ver" \
-            --artifacts-dir release-files --out-dir release-files || true
+            --dir release-files --out release-files
           ls -la release-files
       - uses: softprops/action-gh-release@v3
         with:
