@@ -129,6 +129,7 @@ struct GuiState {
 	DeepLinkController deepLink;
 	ThemeSyncClient themeSync;
 	void delegate() @trusted onHostInvalidate;
+	void delegate() @trusted onHostWakePacer;
 	void delegate() @trusted onPulseChanged;
 }
 
@@ -147,11 +148,13 @@ private void initThemeSync(ref GuiState st, DuiApp* appPtr = null, void delegate
 		(ThemeTokens nextTokens, bool dark, long) @trusted {
 			sp.isDark = dark;
 			if (appPtr !is null) {
-				appPtr.theme.setTokens(nextTokens, dark ? ThemeMode.dark : ThemeMode.light, 0f);
-				appPtr.dew.windowBackground = nextTokens.colors.windowBackground;
+				const float lerpMs = appPtr.anims.reducedMotion ? 0f : sp.themeSync.lerpDurationMs;
+				appPtr.theme.setTokens(nextTokens, dark ? ThemeMode.dark : ThemeMode.light, lerpMs);
+				appPtr.dew.windowBackground = appPtr.theme.current.colors.windowBackground;
 			}
 			if (onThemeApplied !is null) onThemeApplied(dark);
 			if (appPtr !is null) appPtr.requestRebuild();
+			if (sp.onHostWakePacer !is null) sp.onHostWakePacer();
 			if (sp.onHostInvalidate !is null) sp.onHostInvalidate();
 		});
 	if (appPtr !is null) {
@@ -1585,6 +1588,7 @@ int launchGui() @trusted {
 			auto ap = &app;
 			auto host = new Win32HostWindow(ap);
 			st.onHostInvalidate = () @trusted { host.invalidate(); };
+			st.onHostWakePacer = () @trusted { host.syncFramePacer(); };
 			st.onPulseChanged = () @trusted { host.updatePulse(); };
 			host.hasLivePulse = () @trusted {
 				return sp.activeDaemons.length > 0 && (sp.screen == Screen.home || sp.screen == Screen.repos);
@@ -1633,8 +1637,11 @@ int launchGui() @trusted {
 				}
 				return false;
 			};
-			host.onCustomMessage = (uint msg) @trusted {
-				return sp.themeSync !is null && sp.themeSync.handleWin32Message(msg);
+			host.onCustomMessage = (uint msg, size_t wp, ptrdiff_t lp) @trusted {
+				return sp.themeSync !is null && sp.themeSync.handleWin32Message(msg, wp, lp);
+			};
+			host.onThemeAnimationState = (bool anim) @trusted {
+				if (sp.themeSync !is null) sp.themeSync.updateAnimationState(anim);
 			};
 			host.onSystemTheme = (bool dark) @trusted {
 				if (sp.themeSync !is null && sp.themeSync.store.global.mode == ThemeSyncMode.system)
@@ -1658,6 +1665,8 @@ int launchGui() @trusted {
 
 			if (!host.create(appName, 1280, 820))
 				return 1;
+			if (sp.themeSync !is null)
+				sp.themeSync.attachWindow(cast(void*) host.hwnd);
 			host.show();
 			st.hostHwnd = cast(void*) host.hwnd;
 			if (st.pendingWhatsNew)
