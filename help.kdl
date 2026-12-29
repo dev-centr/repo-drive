@@ -5,6 +5,7 @@ command "repodrive" {
     homepage "https://github.com/dev-centr/repo-drive"
     docs "https://docs.devcentr.org/repo-drive/"
     issues "https://github.com/dev-centr/repo-drive/issues"
+    background "#0D1615"
     topic "examples" {
         summary "Common commands to try first"
         inline #true
