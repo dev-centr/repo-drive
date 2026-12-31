@@ -1,8 +1,9 @@
 = RepoDrive
+:page-aliases: home::tools/repo-drive.adoc
 
-DevCentr RepoDrive mounts forge repositories as a virtual drive. Repositories are the primary objects; host and organization appear only if your schema includes them.
+DevCentr RepoDrive mounts forge repositories (GitHub, GitLab, …) as a virtual drive with sparse on-demand fetch over WinFsp, macFUSE, or libfuse3 (dependencies resolved via Equivalence Engine). Repositories are the primary objects; host and organization appear only if your schema includes them.
 
-This product ships a **standalone GUI and tray** — it is not a panel inside the DevCentr desktop app.
+This product ships a **standalone GUI and tray** (`repodrive-gui` / `repodrive-tray`) — it is not a panel inside the DevCentr desktop app — with bridges to Issues Browser and Ibex installers from GitHub Releases.
 
 == Start here
 
