@@ -6,7 +6,7 @@
 	"copyright": "Copyright © 2026, Dev-Centr",
 	"homepage": "https://github.com/dev-centr/repo-drive",
 	"documentationURL": "https://docs.devcentr.org/repo-drive/",
-	"version": "0.3.2",
+	"version": "0.3.3",
 	"dependencies": {
 		"kdl": "~>0.2.0",
 		"prohelp": "~>0.9.0",

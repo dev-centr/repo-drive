@@ -44,7 +44,8 @@ import repodrive.vtree : RepoCatalog;
 
 import repodrive_gui.guide_content : developerGuideChapters, GuideChapter, GuideRecipe;
 import repodrive_gui.icons : appIconRepoDrive, cardIconForge, cardIconGuide, cardIconRepos,
-	cardIconSchema, cardIconSelfTest, cardIconVirtualTree, PulsingLed, resolveRepoIcon;
+	cardIconSchema, cardIconSelfTest, cardIconVirtualTree, navIconForge, navIconGuide, navIconHome,
+	navIconRepos, navIconSchema, navIconSelfTest, navIconSettings, navIconTree, PulsingLed, resolveRepoIcon;
 import repodrive_gui.ui_kit : beginKitBuild, fixIntrinsicSizes, LongCol, NavRow, ScrollArea_;
 import repodrive_gui.versioninfo : appId, appName, docsUrl, issuesUrl, releasesUrl, repoDriveVersion, repoSlug, wingetId;
 
@@ -178,6 +179,7 @@ private void initEssentials(ref GuiState st) @trusted {
 	binfo.appVersion = repoDriveVersion;
 	binfo.toolkit = "D + dui / dew / tgc";
 	binfo.repoSlug = repoSlug;
+	binfo.feedUrl = "https://github.com/dev-centr/repo-drive/releases/latest/download/latest.json";
 	binfo.wingetId = wingetId;
 	binfo.issuesUrl = issuesUrl;
 	binfo.logsDir = logDir;
@@ -492,15 +494,16 @@ private Widget buildSidebar(ref GuiState st) @trusted {
 	auto sp = &st;
 	string activeCount = st.activeDaemons.length ? to!string(st.activeDaemons.length) : null;
 	Widget[] navItems = [
-		NavRow(lucideHouse(), "Home", st.screen == Screen.home, makeScreenClick(sp, Screen.home), "nav:home"),
-		NavRow(lucideBookOpen(), "Developer Guide", st.screen == Screen.guide, makeScreenClick(sp, Screen.guide), "nav:guide"),
-		NavRow(lucideShield(), "Self-Test", st.screen == Screen.selfTest, makeScreenClick(sp, Screen.selfTest), "nav:selftest"),
-		NavRow(lucideFolder(), "Repositories", st.screen == Screen.repos, makeScreenClick(sp, Screen.repos), "nav:repos", null, activeCount),
-		NavRow(lucideLayers(), "Virtual Tree", st.screen == Screen.virtualTree, makeScreenClick(sp, Screen.virtualTree), "nav:tree"),
-		NavRow(lucideSlidersHorizontal(), "Schema & Facets", st.screen == Screen.schema, makeScreenClick(sp, Screen.schema), "nav:schema"),
-		NavRow(lucideGlobe(), "Forge Catalog", st.screen == Screen.forge, makeScreenClick(sp, Screen.forge), "nav:forge"),
+		NavRow(&navIconHome, "Home", st.screen == Screen.home, makeScreenClick(sp, Screen.home), "nav:home"),
+		NavRow(&navIconGuide, "Developer Guide", st.screen == Screen.guide, makeScreenClick(sp, Screen.guide), "nav:guide"),
+		NavRow(&navIconSelfTest, "Self-Test", st.screen == Screen.selfTest, makeScreenClick(sp, Screen.selfTest), "nav:selftest"),
+		NavRow(&navIconRepos, "Repositories", st.screen == Screen.repos, makeScreenClick(sp, Screen.repos), "nav:repos", null, activeCount),
+		NavRow(&navIconTree, "Virtual Tree", st.screen == Screen.virtualTree, makeScreenClick(sp, Screen.virtualTree), "nav:tree"),
+		NavRow(&navIconSchema, "Schema & Facets", st.screen == Screen.schema, makeScreenClick(sp, Screen.schema), "nav:schema"),
+		NavRow(&navIconForge, "Forge Catalog", st.screen == Screen.forge, makeScreenClick(sp, Screen.forge), "nav:forge"),
 	];
-	return DevCentrSidebar(navItems, makeScreenClick(sp, Screen.settings), st.screen == Screen.settings, 212f);
+	return DevCentrSidebar(navItems, makeScreenClick(sp, Screen.settings), st.screen == Screen.settings, 212f,
+		Widget.init, &navIconSettings);
 }
 
 private Widget responsiveGrid(Widget[] items, float availW, float itemW, float itemH, float gap = 12f) @trusted {

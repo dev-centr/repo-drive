@@ -1,0 +1,9 @@
+= 2027-01-01
+:hide-page:
+:navtree-parent: changelog.adoc
+
+== DevHome sidebar icons
+
+RepoDrive's left panel used thin Lucide outlines. The Home, Projects, Tools, Environments, and inspect drawings from DevHome read more clearly at sidebar size, with the same foreground-plus-accent split.
+
+RepoDrive now draws those marks for each nav row, including Settings. On Windows the GUI also subscribes to the App Updater daemon, so feed checks and installs go through that service when it is running.

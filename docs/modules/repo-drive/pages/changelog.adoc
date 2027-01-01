@@ -2,6 +2,12 @@
 
 == 2027-01-01
 
+=== DevHome sidebar icons
+
+* The left panel uses the DevHome chrome drawings for Home, Guide, Self-Test, Repositories, Virtual Tree, Schema, Forge, and Settings.
+* RepoDrive registers with the App Updater service on launch. Check for updates talks to that service instead of fetching the feed in-process when the service is running.
+* Detail: xref:changelog-details/2027-01-01 - DevHome sidebar icons.adoc[DevHome sidebar icons].
+
 === Depend on DUI 0.8.20
 
 * Bumped the DUI pin to `0.8.20` so app borders stay untinted by default.
