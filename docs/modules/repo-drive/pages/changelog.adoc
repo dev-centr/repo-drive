@@ -5,6 +5,7 @@
 === Depend on dui 0.8.15 and dew 0.1.31
 
 * Bumped the DUB pins to `dui` `~>0.8.15` and `dew` `~>0.1.31`.
+* Pinned `devcentr-ui` to `f3fb8027e1c88b4d8c3adb79d4633718be4478fa` (`0.4.3`).
 
 == 2026-12-26
 

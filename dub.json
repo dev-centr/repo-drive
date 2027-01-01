@@ -16,7 +16,7 @@
 		"dew": "~>0.1.31",
 		"devcentr-ui": {
 			"repository": "git+https://github.com/dev-centr/devcentr-ui.git",
-			"version": "76cf595d633636904667186a8629351b08182092"
+			"version": "f3fb8027e1c88b4d8c3adb79d4633718be4478fa"
 		},
 		"app-essentials": "~>0.2.0",
 		"forge-auth": {
