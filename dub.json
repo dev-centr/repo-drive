@@ -12,8 +12,8 @@
 		"prohelp": "~>0.9.0",
 		"tgc": "~>0.2.0",
 		"project-map": "~>0.1.4",
-		"dui": "~>0.8.5",
-		"dew": "~>0.1.27",
+		"dui": "~>0.8.15",
+		"dew": "~>0.1.31",
 		"devcentr-ui": {
 			"repository": "git+https://github.com/dev-centr/devcentr-ui.git",
 			"version": "76cf595d633636904667186a8629351b08182092"
