@@ -14,7 +14,7 @@
 		"project-map": "~>0.1.4",
 		"dui": {
 			"repository": "git+https://github.com/dlang-supplemental/dui.git",
-			"version": "85d22e355e6cb573d0178d89941fbc1efe15c79e"
+			"version": "c749a947e72ecc3369a2a5e29bdaf875ce8b66ad"
 		},
 		"dew": "~>0.1.31",
 		"devcentr-ui": {
