@@ -23,11 +23,20 @@ import repodrive.open_issues_browser;
 import repodrive.github_api;
 import repodrive.self_test;
 import tgc.gcobj;
+import dui.cli_launch : CliLaunchSpec;
+import dui.window.cli_launch_window : runCliWithLaunchWindow;
 
 enum string embeddedHelpKdl = import("help.kdl");
 enum string appVersion = strip(import("VERSION"));
 
 int main(string[] args) {
+	CliLaunchSpec spec;
+	spec.toolName = "RepoDrive";
+	spec.designatedGuiTitle = "RepoDrive";
+	return runCliWithLaunchWindow(spec, () => runRepoDriveCli(args));
+}
+
+int runRepoDriveCli(string[] args) {
 	// Single-source FreeCLI progressive help (CO-n / CH-n / CD-n)
 	foreach (a; args[1 .. $]) {
 		if (a == "--version" || a == "-V") {

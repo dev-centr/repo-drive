@@ -12,6 +12,8 @@ import repodrive.vtree;
 import repodrive.local_git;
 import repodrive.schema : loadSchema, defaultSchema, MountSchema;
 import tgc.gcobj;
+import dui.cli_launch : CliLaunchSpec;
+import dui.window.cli_launch_window : runServiceWithLaunchWindow;
 
 __gshared LocalGitMount gProjMount;
 
@@ -70,6 +72,13 @@ extern (C) {
 }
 
 int main(string[] args) {
+	CliLaunchSpec spec;
+	spec.toolName = "RepoDrive VFS";
+	spec.designatedGuiTitle = "RepoDrive";
+	return runServiceWithLaunchWindow(spec, () => runVfsDaemon(args));
+}
+
+int runVfsDaemon(string[] args) {
 	VfsDaemonOptions opts;
 	bool showVersion;
 	string[] watchPidStrs;

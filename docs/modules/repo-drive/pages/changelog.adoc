@@ -1,5 +1,13 @@
 = Changelog
 
+== 2027-01-01
+
+=== File-manager launch notice
+
+* Starting `repodrive` or `repodrive-vfsd` from a file manager shows a notice window with the command output.
+* The notice names the window `RepoDrive` and does not open it.
+* `repodrive-vfsd` keeps running after the notice is closed.
+
 == 2026-12-31
 
 === Depend on dui 0.8.15 and dew 0.1.31
