@@ -5,6 +5,7 @@
 === Depend on DUI 0.8.20
 
 * Bumped the DUI pin to `0.8.20` so app borders stay untinted by default.
+* Pinned `devcentr-ui` to `0.4.4`.
 
 === File-manager launch notice
 
