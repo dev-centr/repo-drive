@@ -2,6 +2,10 @@
 
 == 2027-01-01
 
+=== App Updater launch gate
+
+* RepoDrive now uses `app-essentials` `0.3.2`. Launch asks the suite updater before the window. Subscribe no longer sends a feed URL.
+
 === DevHome sidebar icons
 
 * The left panel uses the DevHome chrome drawings for Home, Guide, Self-Test, Repositories, Virtual Tree, Schema, Forge, and Settings.

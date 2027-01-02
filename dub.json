@@ -21,7 +21,7 @@
 			"repository": "git+https://github.com/dev-centr/devcentr-ui.git",
 			"version": "f9c24dd22e76c2328f91f46466720480a5739f59"
 		},
-		"app-essentials": "~>0.2.0",
+		"app-essentials": "~>0.3.2",
 		"forge-auth": {
 			"repository": "git+https://github.com/dev-centr/forge-auth.git",
 			"version": "8640634bc5c911c31fe11f4a88c853045dc223ac"
